@@ -373,7 +373,7 @@ jobs:
           echo "module filter: $v"
 
       - name: Set up Zephyr
-        uses: zephyrproject-rtos/action-zephyr-setup@be8136a8bba01580485d98b7ad2d32477c36a49a # v1
+        uses: zephyrproject-rtos/action-zephyr-setup@cc223fe61661d8573c1cd3f95f72f90cce729ae9 # v1
         with:
           app-path: app
           toolchains: arm-zephyr-eabi
