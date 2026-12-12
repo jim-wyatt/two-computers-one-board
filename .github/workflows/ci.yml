@@ -67,7 +67,7 @@ jobs:
         # The release is an exact one (v10.3.2), not a major: astral-sh publish
         # moving major tags only up to v7, so `@v9` or `@v10` does not resolve
         # and the whole workflow fails to start.
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -132,7 +132,7 @@ jobs:
 
       - name: Install uv
         # An exact release, pinned by commit, for the reason given in `checks`.
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
