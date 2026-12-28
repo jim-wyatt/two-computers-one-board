@@ -448,6 +448,9 @@ shell stays open, `adb` goes on working, and step 3 below does not apply.)
     ssh arduino@uno-q.local
     ```
 
+    If that name is not found, the board may have
+    [another one](reference/troubleshooting.md#usb-and-network).
+
     The password is the one you set in step 0. The first time, `ssh` asks
     whether you trust the board; answer `yes`. The course is in a browser on
     the same computer, at `http://uno-q.local:8080/`.

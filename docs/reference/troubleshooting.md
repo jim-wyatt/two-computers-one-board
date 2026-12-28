@@ -66,7 +66,7 @@ File /var/log/journal/…/system.journal corrupted or uncleanly shut down, renam
 |---|---|
 | `pm4125_codec`, `va_macro`, `qcom-soundwire`, `MultiMedia1: ASoC` | The vendor devicetree describing audio hardware this board does not expose. Not this project's. |
 | `90-alsa-restore.rules … no matching label` | A Debian packaging wart in the ALSA udev rules. |
-| `CPUidle PSCI: …` | Real, and not harmless in the long run: the CPU cores have no idle states on this kernel (`/sys/devices/system/cpu/cpuidle/current_driver` reads `none`). It breaks nothing you will notice. The cause is a kernel bug. In 7.0, `cpuidle-psci` creates its device as a *faux* device, which gets one probe attempt and is thrown away on `-EPROBE_DEFER` instead of being retried. Its probe runs at 0.26 s, before the CPU power domains exist, and the domains come up at 0.30 s, too late. Nothing on the board can fix it: there is no device left to re-bind, and `CONFIG_ARM_PSCI_CPUIDLE` is built in and can't be a module. The cmdline flags `clk_ignore_unused pd_ignore_unused deferred_probe_timeout=30` are not the cause: all of this happens in the first third of a second, and a faux device never goes on the deferred list. Upstream fixed it in v7.3-rc2 with [cpuidle: psci: Fix support for probe deferral by dropping the faux device](https://github.com/torvalds/linux/commit/0606f2114e2dc88fe293858fd991cda2688b8c3a), so the fix is a board kernel from the vendor that carries it. Tracked as [issue #39](https://github.com/jim-wyatt/two-computers-one-board/issues/39). |
+| `CPUidle PSCI: …` | Real, and not harmless in the long run: the CPU cores have no idle states on kernel 7.0 (`/sys/devices/system/cpu/cpuidle/current_driver` reads `none`). **Fixed on Arduino's 7.2.11**, where the first two lines still appear, the third does not, and `current_driver` reads `psci_idle`. It breaks nothing you will notice. The cause is a kernel bug. In 7.0, `cpuidle-psci` creates its device as a *faux* device, which gets one probe attempt and is thrown away on `-EPROBE_DEFER` instead of being retried. Its probe runs at 0.26 s, before the CPU power domains exist, and the domains come up at 0.30 s, too late. Nothing on the board can fix it: there is no device left to re-bind, and `CONFIG_ARM_PSCI_CPUIDLE` is built in and can't be a module. The cmdline flags `clk_ignore_unused pd_ignore_unused deferred_probe_timeout=30` are not the cause: all of this happens in the first third of a second, and a faux device never goes on the deferred list. Upstream fixed it in v7.3-rc2 with [cpuidle: psci: Fix support for probe deferral by dropping the faux device](https://github.com/torvalds/linux/commit/0606f2114e2dc88fe293858fd991cda2688b8c3a), so the fix is a newer board kernel: `sudo apt install linux-image-arduino`, after turning on [boot counting](#a-new-kernel-that-did-not-come-up). The history is in [issue #39](https://github.com/jim-wyatt/two-computers-one-board/issues/39). |
 | `Random seed file … world accessible` | Real, and small. `/boot/efi` is FAT, which has no permission bits, so every file on it reads as `755` whatever you `chmod`. `./bootstrap.sh --with-esp-lockdown` fixes it with mount options; see [provisioning](provisioning.md). |
 | `system.journal corrupted or uncleanly shut down` | The board lost power without being shut down, which is how most people turn it off. It reads like data loss and is the journal starting a new file. |
 | `tmux-spawn-….scope` | From your login session, not the board: a cgroup delegation problem in `systemd --user`. One line per terminal pane. Harmless to the services. |
@@ -555,14 +555,23 @@ you meet before you get that far.
 
 **`<hostname>.local` does not resolve.**
 First check the name: run `hostname` on the board, and use that with `.local`
-on the end. The name is published by `avahi-daemon` on the board:
+on the end. A board that has been set up before may have been given a name of its
+own, and then `uno-q.local` finds nothing. The name is published by `avahi-daemon` on the board:
 
 ```bash
 systemctl is-active avahi-daemon
 ```
 
-`provision/95-usb-gadget.sh` installs and enables it. If it is active and the
-name still does not resolve from your computer, connect by number instead:
+`provision/95-usb-gadget.sh` installs and enables it. If it is active, your
+computer may have this kind of lookup (mDNS) turned off, as some managed or
+hardened Windows machines do. In PowerShell, a `0` here means a policy has done
+that:
+
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' | Select-Object EnableMDNS
+```
+
+The link itself still works, so connect by number instead:
 `~/two-computers-one-board/usb/status.sh` prints the board's address on the USB
 link, and `ip -br addr` prints all of them.
 
