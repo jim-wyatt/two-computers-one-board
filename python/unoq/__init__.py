@@ -63,4 +63,4 @@ __all__ = [
     "Policy",
     "read_policies",
 ]
-__version__ = "1.3.1"
+__version__ = "1.3.2"
