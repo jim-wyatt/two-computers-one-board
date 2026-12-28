@@ -66,7 +66,7 @@ File /var/log/journal/…/system.journal corrupted or uncleanly shut down, renam
 |---|---|
 | `pm4125_codec`, `va_macro`, `qcom-soundwire`, `MultiMedia1: ASoC` | The vendor devicetree describing audio hardware this board does not expose. Not this project's. |
 | `90-alsa-restore.rules … no matching label` | A Debian packaging wart in the ALSA udev rules. |
-| `CPUidle PSCI: …` | Real, and not harmless in the long run: the CPU cores have no idle states on this kernel (`/sys/devices/system/cpu/cpuidle/current_driver` reads `none`). It breaks nothing you will notice. The cause is a kernel bug. In 7.0, `cpuidle-psci` creates its device as a *faux* device, which gets one probe attempt and is thrown away on `-EPROBE_DEFER` instead of being retried. Its probe runs at 0.26 s, before the CPU power domains exist, and the domains come up at 0.30 s, too late. Nothing on the board can fix it: there is no device left to re-bind, and `CONFIG_ARM_PSCI_CPUIDLE` is built in and can't be a module. The cmdline flags `clk_ignore_unused pd_ignore_unused deferred_probe_timeout=30` are not the cause: all of this happens in the first third of a second, and a faux device never goes on the deferred list. Upstream fixed it in v7.3-rc2 with [cpuidle: psci: Fix support for probe deferral by dropping the faux device](https://github.com/torvalds/linux/commit/0606f2114e2dc88fe293858fd991cda2688b8c3a), so the fix is a board kernel from the vendor that carries it. Tracked as [issue #39](https://github.com/jim-wyatt/two-computers-one-board/issues/39). |
+| `CPUidle PSCI: …` | Real, and not harmless in the long run: the CPU cores have no idle states on kernel 7.0 (`/sys/devices/system/cpu/cpuidle/current_driver` reads `none`). **Fixed on Arduino's 7.2.11**, where the first two lines still appear, the third does not, and `current_driver` reads `psci_idle`. It breaks nothing you will notice. The cause is a kernel bug. In 7.0, `cpuidle-psci` creates its device as a *faux* device, which gets one probe attempt and is thrown away on `-EPROBE_DEFER` instead of being retried. Its probe runs at 0.26 s, before the CPU power domains exist, and the domains come up at 0.30 s, too late. Nothing on the board can fix it: there is no device left to re-bind, and `CONFIG_ARM_PSCI_CPUIDLE` is built in and can't be a module. The cmdline flags `clk_ignore_unused pd_ignore_unused deferred_probe_timeout=30` are not the cause: all of this happens in the first third of a second, and a faux device never goes on the deferred list. Upstream fixed it in v7.3-rc2 with [cpuidle: psci: Fix support for probe deferral by dropping the faux device](https://github.com/torvalds/linux/commit/0606f2114e2dc88fe293858fd991cda2688b8c3a), so the fix is a newer board kernel: `sudo apt install linux-image-arduino`, after turning on [boot counting](#a-new-kernel-that-did-not-come-up). The history is in [issue #39](https://github.com/jim-wyatt/two-computers-one-board/issues/39). |
 | `Random seed file … world accessible` | Real, and small. `/boot/efi` is FAT, which has no permission bits, so every file on it reads as `755` whatever you `chmod`. `./bootstrap.sh --with-esp-lockdown` fixes it with mount options; see [provisioning](provisioning.md). |
 | `system.journal corrupted or uncleanly shut down` | The board lost power without being shut down, which is how most people turn it off. It reads like data loss and is the journal starting a new file. |
 | `tmux-spawn-….scope` | From your login session, not the board: a cgroup delegation problem in `systemd --user`. One line per terminal pane. Harmless to the services. |
@@ -134,6 +134,84 @@ signal.
 `unoq-usb-bind`, `unoq-usb-confirm` and `unoq-uplink-fallback` show as
 `inactive (dead)` once they have run. They are one-shot jobs, and that is what
 finished looks like.
+
+## Setting up
+
+What stopped `./bootstrap.sh`, or the steps before it, on a 2 GB board that had
+been used before and carried the October 2025 factory image. The script now
+handles most of these itself. They are here for a checkout older than that, and
+for when it cannot.
+
+**`No network with SSID '...' found`** from `nmcli device wifi connect`, and
+the network is hidden. Adding `hidden yes` gave the same message. Save a
+profile, then bring it up; the second command asks for the password:
+
+```bash
+sudo nmcli connection add type wifi ifname wlan0 con-name home ssid "your network name" \
+  802-11-wireless.hidden yes wifi-sec.key-mgmt wpa-psk
+nmcli --ask connection up home
+```
+
+The board joins it by itself from then on. `wpa-psk` is
+what was tried, and is right for WPA2. A network that is WPA3 only should want
+`sae` in its place.
+
+**`SSL certificate problem: certificate is not yet valid`**, or `HTTPS fails
+because the clock is wrong` from `bootstrap.sh`. The board has been off the
+network and its clock is behind. That one was ten months behind, and
+`systemd-timesyncd` was running without having had an answer. A restart was
+enough:
+
+```bash
+sudo systemctl restart systemd-timesyncd
+timedatectl                                 # "System clock synchronized: yes"
+```
+
+`bootstrap.sh` does this itself and waits up to a minute. If it warns that `the
+clock is not synchronized` and carries on, the network may be blocking NTP; with
+the right time set by hand, the setup works all the same.
+
+**`Could not get lock /var/lib/apt/lists/lock`** and then `FAILED  apt-get
+upgrade` in stage `10`. The board's daily update job was already running: its
+timer had been overdue for months, and fired when the clock was put right. Stage
+`10` switches the timer off, but that does not stop a run already under way. It
+now stops the one that only downloads (`apt-daily`), and waits up to 15 minutes
+for the one that installs (`apt-daily-upgrade`). On an older checkout, wait
+until this says `inactive`, then run `./bootstrap.sh` again:
+
+```bash
+systemctl show -p ActiveState --value apt-daily.service
+```
+
+Not `systemctl is-active`: while the job runs its state is `activating`, and
+`is-active` counts that as a no.
+
+**`uv ... install failed - check network access`** in stage `20`, and the
+network is fine. Look at `echo $TMPDIR`. If it is `/data/local/tmp`, the setup
+was started with `adb shell '<command>'`, which is not a login shell and keeps
+Android's settings: a temporary directory that does not exist here, and a
+`umask` of `0000`, which makes every file it creates writable by anyone. Typing
+`adb shell` and working at the prompt avoids both, because the image corrects
+them at login. For a command from a script, ask for a login shell:
+
+```bash
+adb shell 'bash -lc "cd ~/two-computers-one-board && ./bootstrap.sh"'
+```
+
+`bootstrap.sh` now corrects both for its own run, and warns that it did. It does
+not go back over files made before it: `find ~ -xdev -perm -0002 ! -type l`
+lists any that are writable by anyone, a checkout cloned that way among them.
+
+**`failed to create directory ... .cache/uv: Permission denied`** in stage `20`.
+`~/.cache` belongs to root: a step running as root created it, on a board that
+had none. `sudo chown -R "$(id -un)": ~/.cache`, and run it again. The script now
+makes the directory first, as you.
+
+**`names the LEDs the old way`** from stage `50`, and LED 1 and LED 2 are dark.
+The board runs a kernel from before 7.0, which calls the LEDs `red:user`,
+`green:wlan` and so on. [A board with an older
+image](../setup.md#a-board-with-an-older-image) has the commands that move it to
+Arduino's current one.
 
 ## The board looks dead
 
@@ -477,21 +555,31 @@ you meet before you get that far.
 
 **`<hostname>.local` does not resolve.**
 First check the name: run `hostname` on the board, and use that with `.local`
-on the end. The name is published by `avahi-daemon` on the board:
+on the end. A board that has been set up before may have been given a name of its
+own, and then `uno-q.local` finds nothing. The name is published by `avahi-daemon` on the board:
 
 ```bash
 systemctl is-active avahi-daemon
 ```
 
-`provision/95-usb-gadget.sh` installs and enables it. If it is active and the
-name still does not resolve from your computer, connect by number instead:
+`provision/95-usb-gadget.sh` installs and enables it. If it is active, your
+computer may have this kind of lookup (mDNS) turned off, as some managed or
+hardened Windows machines do. In PowerShell, a `0` here means a policy has done
+that:
+
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' | Select-Object EnableMDNS
+```
+
+The link itself still works, so connect by number instead:
 `~/two-computers-one-board/usb/status.sh` prints the board's address on the USB
 link, and `ip -br addr` prints all of them.
 
 **`no network access - the SDK, Zephyr and PyPI all need to be reachable`**
 from `bootstrap.sh`. Its first check fetches `https://github.com` and gives up
 after 20 seconds. Nothing has been changed yet. Get the board online, confirm
-with `curl -I https://github.com`, and run `./bootstrap.sh` again.
+with `curl -I https://github.com`, and run `./bootstrap.sh` again. If curl
+complains about a certificate instead, it is [the clock](#setting-up).
 
 **`the gadget is not bound to a UDC - nothing would be left`** from
 `net/wifi.sh off` or `check`. The board is not a USB device to anything right
@@ -593,14 +681,14 @@ id: f182…-7.0.1+2-1.conf      two tries left, one used
 id: f182…-7.0.1+0-3.conf      bad: three boots and never marked good
 ```
 
-An entry at `+0` is sorted below every good one, so the board boots the previous kernel without anyone touching it. That is the safety net working, not a fault. LED 2 shows both: a slow yellow blink while a counted boot waits to be marked good, and a slow blue blink once an entry has been set aside at `+0` ([hardware.md](hardware.md#what-this-project-shows-on-them)). To find out why the new kernel failed, look at its boot. `journalctl --list-boots` lists them, and in a failed one `systemctl status unoq-boot-health` says whether the boot never finished or `sshd` never came up. Once the cause is fixed, reinstall the kernel package, which writes a fresh entry with a full counter. To keep the old kernel for good, remove the new one.
+An entry at `+0` is sorted below every good one, so the board boots the previous kernel without anyone touching it. That is the safety net working, not a fault. LED 2 shows both: a slow yellow blink while a counted boot waits to be marked good, and a slow blue blink once an entry has been set aside at `+0` ([hardware.md](hardware.md#what-this-project-shows-on-them)). The mark comes a little over three minutes into the boot, not at once: the check waits for the boot to finish, which takes [two minutes by design](#two-minutes-of-userspace-is-deliberate), and then a minute more. To find out why the new kernel failed, look at its boot. `journalctl --list-boots` lists them, and in a failed one `systemctl status unoq-boot-health` says whether the boot never finished or `sshd` never came up. Once the cause is fixed, reinstall the kernel package, which writes a fresh entry with a full counter. To keep the old kernel for good, remove the new one.
 
 **Testing it with one reboot.** Boot counting needs U-Boot to let systemd-boot rename a file on the EFI partition. On the UNO Q it does: this test passed, and the boot it counted logged `Marked boot as 'good'. (Boot attempt counter is at 1.)`. To check it again, after a U-Boot update say, boot the kernel the board already runs through a second, counted entry, so the worst case is an ordinary boot. `bootctl set-oneshot` cannot pick it, because Linux cannot write U-Boot's EFI variables (`bootctl status` lists none), so the test points `loader.conf`'s `default` at it for a while:
 
 ```bash
 sudo bash ~/two-computers-one-board/provision/82-boot-counting.sh   # if it is not installed yet
 cd /boot/efi/loader
-E="$(ls entries/*.conf | head -1)"                                  # the current entry
+E="$(ls entries/*-"$(uname -r)".conf)"                               # the running kernel's entry
 sudo sh -c "sed 's/^title .*/title counting test/' '$E' > entries/unoq-test+1.conf"
 sudo cp loader.conf loader.conf.unoq-test.bak
 sudo sed -i 's/^default .*/default unoq-test*/' loader.conf
@@ -621,6 +709,7 @@ A few minutes after the board is back, past the health check:
 cd /boot/efi/loader
 sudo mv loader.conf.unoq-test.bak loader.conf
 sudo rm entries/unoq-test*.conf
+sudo reboot                                                         # back to the ordinary entry
 ```
 
 ### Booting the rescue entry once

@@ -23,8 +23,9 @@ when you have the vocabulary.
 > from `adb`, switching SSH on in its place. App Lab and the Arduino workflow
 > stop working until you put them back. The list is just below.
 >
-> It has been tested on one kind of board in one state: an UNO Q freshly
-> restored to the factory image. There is no warranty of any kind — the
+> It has been tested on an UNO Q with 4 GB of memory, freshly restored to the
+> factory image, and on [one with 2 GB](#the-2-gb-model) that had been used
+> before. There is no warranty of any kind — the
 > [license](https://github.com/jim-wyatt/two-computers-one-board/blob/main/LICENSE)
 > says so in full — and nobody who made your board has reviewed any of this.
 >
@@ -55,6 +56,7 @@ board used as a headless development machine, and each can be put back.
 | **Serves the course on port 8080**, from the board, with no password, on every network the board is on. | So the course is one address away from the computer next to it, and works with no internet. Anyone who can reach the board can read what it serves, which is this documentation. | `./bootstrap.sh --no-learning` |
 | **Makes the USB port a network link and a drive.** `adb` stops working, because it needs the same port; SSH is switched on first, and is how you log in from then on. The port can no longer host devices such as a keyboard or a network dongle. | One cable then gives your computer the board's network, its name (`uno-q.local`) and the course as files. | `./bootstrap.sh --no-usb-gadget` keeps `adb` and leaves SSH as it was. |
 | **Deletes what it downloaded in order to install**: apt's package files, and the download caches of `uv` and `pip`. Nothing that is installed, and nothing of yours. | The home partition is 8 GB, and none of it is needed again. | `UNOQ_KEEP_CACHES=1` |
+| **Puts the Zephyr workspace in `/opt`**, with `~/zephyrproject` a link to it, only if home has less than 6 GB free. | It is the largest download, and on [the 2 GB model](#the-2-gb-model) home cannot hold it. | Set `ZEPHYR_WORKSPACE` to where you want it. |
 | **Adds a line to `~/.bashrc`**, a git pre-commit hook in the checkout, and VS Code machine settings if there are none. | The shell shortcuts, and settings that suit a small board. | Delete the line. |
 
 [SECURITY.md](https://github.com/jim-wyatt/two-computers-one-board/blob/main/SECURITY.md)
@@ -63,8 +65,8 @@ says what you are trusting when you run it.
 ## Before you start
 
 - **An Arduino UNO Q** running the Debian image it shipped with. This has been
-  run on the model with 4 GB of memory and 32 GB of storage.
-  [The smaller model](#the-2-gb-model) is untested.
+  run on the model with 4 GB of memory and 32 GB of storage, and once on
+  [the 2 GB model](#the-2-gb-model): read that section first if you have one.
 - **A computer** to type on: Windows, macOS or Linux.
 - **A USB-C cable that carries data**, between the two. Charge-only cables look
   identical and are common. If the board powers up and your computer never
@@ -72,7 +74,8 @@ says what you are trusting when you run it.
 - **The name and password of a wifi network** the board can use. The script
   downloads about 3 GB.
 - **About 6 GB of free space** in the board's home directory. A factory-fresh
-  board has about 7 GB, and the script checks. It ends up using 3.3 GB.
+  board has about 7 GB, and the script checks. It ends up using 3.3 GB. The
+  2 GB model has less, and the script puts the largest part elsewhere.
 - **About 20 minutes**, most of which needs no attention: 19 the last time it
   was timed.
   [How long each part took](#how-long-it-takes) is below.
@@ -153,7 +156,8 @@ nmcli device wifi connect "your network name" --ask
 ```
 
 It asks for the wifi password, and says `successfully activated` when it is
-on. Check that the internet is really there:
+on. If the network is hidden, this says `No network with SSID ... found`:
+[save a profile for it first](reference/troubleshooting.md#setting-up). Check that the internet is really there:
 
 ```bash
 curl -sI https://github.com | head -1
@@ -162,6 +166,11 @@ curl -sI https://github.com | head -1
 ```
 HTTP/2 200
 ```
+
+If it prints nothing, look at the clock with `date`. A board that has been
+switched off for months can be months behind, and then every secure connection
+fails. It normally corrects itself within a minute of being online; if it does
+not, `sudo systemctl restart systemd-timesyncd`.
 
 That is the whole of step 0. The board has a password, it is online, and you
 have a terminal on it.
@@ -231,7 +240,7 @@ There are four words, and they are the whole vocabulary:
 
 | Stage | What it does |
 |---|---|
-| preflight | Checks the board, `sudo`, free space and the network. Copies the stock microcontroller firmware somewhere safe. |
+| preflight | Checks the board, `sudo`, free space, the clock and the network. Where home is too small for Zephyr, makes `~/zephyrproject` a link into `/opt`. Copies the stock microcontroller firmware somewhere safe. |
 | `10`, `15` | Switches off the desktop and the Arduino services that hold the hardware, upgrades the installed packages, and installs a compiler. |
 | `20`, `25` | Installs the build tools and the Zephyr SDK, the cross-compiler for the microcontroller (~0.8 GB). |
 | `30` | Downloads Zephyr itself (~2 GB). **This is the long download.** |
@@ -305,28 +314,102 @@ Measured during the same run, on the 4 GB board:
 
 ### The 2 GB model
 
-The UNO Q is also sold with 2 GB of memory and 16 GB of storage. **Nobody has
-run this on one**, so here is what the numbers above say and do not say. (The
-16 GB here is storage. The Arduino VENTUNO Q, which has 16 GB of memory, is a
-different board, which this project does not target: `bootstrap.sh` stops on
-one before changing anything.)
+The UNO Q is also sold with 2 GB of memory and 16 GB of storage. **It has been
+set up on one of those**, on 2026-12-28, and ended with the firmware flashed,
+the demo running, the course served and the USB link up. That is one board, and
+not the clean case the rest of this page describes:
 
-Memory is probably not the obstacle: the peak was 1.4 GB, for the few minutes
-the firmware compiles, and the board has compressed swap behind that. Expect
-that stage to be slower.
+- It was **not freshly restored**. It had been used before, and carried the
+  factory image of October 2025, which is older than the one the times above
+  come from.
+- It took **several attempts**. What stopped the earlier ones is in
+  [Troubleshooting](reference/troubleshooting.md#setting-up), and the script
+  now deals with each of them itself.
+- It was run with `--with-slim`, which removed 342 packages there.
 
-Storage is the unknown. The setup needs 3.3 GB in the home directory, and on
-the 32 GB model that directory has an 8 GB partition to itself. How the 2 GB
-model divides its 16 GB has not been looked at. Before you start, check:
+(The 16 GB here is storage. The Arduino VENTUNO Q, which has 16 GB of memory,
+is a different board, which this project does not target: `bootstrap.sh` stops
+on one before changing anything.)
+
+**Storage is what is different.** The home directory is a much smaller
+partition, and the setup needs 3.3 GB in it:
+
+| Partition | Size | Free before | Free after |
+|---|---|---|---|
+| `/home/arduino` | 3.6 GB | 2.9 GB | 1.6 GB |
+| `/` | 9.8 GB | 4.3 GB | 4.1 GB, with `--with-slim` |
+
+So the Zephyr workspace, 2.1 GB of it, goes on `/` instead. When home has less
+than 6 GB free, `/opt` has more and at least 3.5 GB, and there is no workspace yet,
+`bootstrap.sh` makes `/opt/zephyrproject`, owned by you, and makes
+`~/zephyrproject` a link to it. Every command and path in the course still says
+`~/zephyrproject` and still works. The preflight says so when it does it, with a
+`warn` line and `changed  /home/arduino/zephyrproject -> /opt/zephyrproject`.
+
+To put the workspace somewhere else, set `ZEPHYR_WORKSPACE`
+([Settings](reference/configuration.md#settings-without-the-prefix)); the
+script then leaves the choice alone.
+
+Run it with `--with-slim` on this model:
 
 ```bash
-df -h /home/arduino
+./bootstrap.sh --with-slim
 ```
 
-If it shows less than 6 GB available, the script will warn and carry on. Below
-about 4 GB it is unlikely to finish. If you try it, an
-[issue](https://github.com/jim-wyatt/two-computers-one-board/issues) saying
-what happened, either way, would settle the question for everyone after you.
+It takes the browser, the desktop, Docker and the GPU tools off `/`, about
+1.6 GB where that was measured, and the workspace needs the room.
+[Adding something](#adding-something) says what you give up. A run without it
+has not been tried on this model.
+
+**Memory was not an obstacle.** The firmware built on the board, which has
+1.7 GB of memory and 870 MB of compressed swap. How much it used at the peak
+was not measured. Idle, with the demo and the web server running, it uses about
+0.3 GB.
+
+**Time was not measured** from start to finish. The last attempt, with the
+packages already upgraded and the first stages done, took 21 minutes, nearly all
+of it from the Zephyr SDK download onward. The upgrade before it was 302 packages,
+where the board timed above had 144.
+
+> [!NOTE]
+> **What has not been checked.** On that board the link into `/opt`, the clock
+> and the login environment were put right by hand, and `bootstrap.sh` was
+> changed afterwards to do the same. The test suite covers those changes; a
+> board that needs them has not yet been set up by the script alone. Nor has a
+> freshly restored 2 GB board. If you do either, an
+> [issue](https://github.com/jim-wyatt/two-computers-one-board/issues) saying
+> what happened would help everyone after you.
+
+### A board with an older image
+
+The factory image of October 2025 boots kernel 6.16.7. The setup works on it,
+but that kernel gives the status LEDs other names, so LED 1 and LED 2 stay
+dark, and `apt upgrade` never replaces it. `bootstrap.sh` warns about it at the
+start. To see what you have:
+
+```bash
+uname -r
+```
+
+If that starts with `6.`, finish the setup first, then move to Arduino's
+current kernel. The second line makes the board
+[go back by itself](reference/troubleshooting.md#a-new-kernel-that-did-not-come-up)
+if the new kernel does not come up. It judges that by SSH answering, which is
+what the first line is for:
+
+```bash
+sudo systemctl enable --now ssh
+sudo bash ~/two-computers-one-board/provision/82-boot-counting.sh
+sudo apt install linux-image-arduino
+sudo reboot
+```
+
+On the 2 GB board this installed 7.2.11 beside the old kernel, and the LEDs had
+the names this project uses from the first boot. LED 2 blinks yellow, slowly,
+for a little over three minutes: that is the new kernel on trial, and it stops
+when the board marks it good. The other way out is to
+[restore the current factory image](https://docs.arduino.cc/tutorials/uno-q/update-image/),
+which erases the board.
 
 ## How to tell it worked
 
@@ -364,6 +447,9 @@ shell stays open, `adb` goes on working, and step 3 below does not apply.)
     ```bash
     ssh arduino@uno-q.local
     ```
+
+    If that name is not found, the board may have
+    [another one](reference/troubleshooting.md#usb-and-network).
 
     The password is the one you set in step 0. The first time, `ssh` asks
     whether you trust the board; answer `yes`. The course is in a browser on

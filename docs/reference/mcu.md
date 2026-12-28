@@ -1019,7 +1019,10 @@ the console UART and the size, and prints the commands below with the paths
 filled in. On the board it takes about ten minutes. Everything goes beside the
 Zephyr workspace, by its real path, not in `$HOME`: here that is
 `/srv/arduino-home/micropython/`, and the image is
-`/srv/arduino-home/micropython/zephyr.signed.bin`. `--clean` deletes the source
+`/srv/arduino-home/micropython/zephyr.signed.bin`. Where the directory beside
+the workspace is not yours to write in, as `/opt` is not on [the 2 GB
+model](../setup.md#the-2-gb-model), it goes inside the workspace instead:
+`~/zephyrproject/micropython/`. `--clean` deletes the source
 and the build afterwards and keeps the image; `-p` builds from clean.
 
 **The pin.** MicroPython is pinned at **v1.29.0**, by tag and by commit, at the
