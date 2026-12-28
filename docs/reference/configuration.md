@@ -272,6 +272,7 @@ and setting one will mostly make a script look in the wrong place.
 | `UNOQ_NSLOOKUP` | `nslookup` | The resolver probe. |
 | `UNOQ_UNIT_DIR` | `/etc/systemd/system` | Where `install_unit` (`provision/lib.sh`) installs a unit. |
 | `UNOQ_KERNEL_CONF_DIR` | `/etc/kernel` | Where `82-boot-counting.sh` writes `tries`. |
+| `UNOQ_OPT_DIR` | `/opt` | Where `bootstrap.sh` puts the Zephyr workspace when home has too little room for it, linked from `~/zephyrproject`. |
 | `UNOQ_ESP_DIR` | what `bootctl --print-esp-path` says (`/boot/efi`) | The EFI partition `84-rescue-entry.sh` adds its entry, kernel and initrd to, and `recovery/unoq-root.sh` reads the entries and free space of. |
 | `UNOQ_INITRAMFS_CONF_DIR` | `/etc/unoq-rescue/initramfs` | The rescue initrd's own initramfs-tools configuration, which `84-rescue-entry.sh` writes and passes to `mkinitramfs -d`. |
 | `UNOQ_DROPBEAR_DIR` | `/etc/unoq-rescue/dropbear` | Where `84-rescue-entry.sh` keeps the rescue host key and its copy of your `authorized_keys`. |

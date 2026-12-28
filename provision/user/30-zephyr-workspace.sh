@@ -150,7 +150,13 @@ step "zephyr-export"
 # holding the path of one Zephyr's package directory, and the test was whether
 # the directory of entries existed at all - so a registration left by another
 # workspace, or one since deleted, counted, and this one was never exported.
-if grep -rqsxF "$WS/zephyr/share/zephyr-package/cmake" "$HOME/.cmake/packages/Zephyr"; then
+# By either name. west zephyr-export registers the workspace's REAL path, so a
+# ~/zephyrproject that is a link - bootstrap.sh makes one into /opt on a board
+# whose home is too small - is registered as /opt/zephyrproject/..., and asked
+# for only by its link name it was registered again on every run.
+WS_REAL="$(cd "$WS" && pwd -P)"
+if grep -rqsxF -e "$WS/zephyr/share/zephyr-package/cmake" \
+  -e "$WS_REAL/zephyr/share/zephyr-package/cmake" "$HOME/.cmake/packages/Zephyr"; then
   skip "Zephyr already registered with CMake"
 else
   (cd "$WS" && "$WS/.venv/bin/west" zephyr-export) >/dev/null 2>&1 ||
@@ -201,6 +207,6 @@ fi
 lock_record "$WS/.venv" "$ZLOCK"
 
 step "size"
-skip "workspace: $(du -sh "$WS" 2>/dev/null | cut -f1)"
+skip "workspace: $(du -shD "$WS" 2>/dev/null | cut -f1)"
 
 summary

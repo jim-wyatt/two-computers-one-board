@@ -88,7 +88,12 @@ done
 }
 # Beside the workspace, by its real path: ~/zephyrproject may be a symlink to
 # the partition with the space, and that is the partition this should use.
-MPY_HOME="${MPY_HOME:-$(dirname "$(cd "$WS" && pwd -P)")/micropython}"
+# Inside the workspace where the directory beside it is not yours to write in:
+# /opt, which is where bootstrap.sh puts the workspace on a 2 GB board.
+WS_REAL="$(cd "$WS" && pwd -P)"
+MPY_BESIDE="$(dirname "$WS_REAL")"
+[ -w "$MPY_BESIDE" ] || [ -w "$MPY_BESIDE/micropython" ] || MPY_BESIDE="$WS_REAL"
+MPY_HOME="${MPY_HOME:-$MPY_BESIDE/micropython}"
 SRC="$MPY_HOME/src"
 BUILD="$MPY_HOME/build"
 OUT="$MPY_HOME/zephyr.signed.bin"

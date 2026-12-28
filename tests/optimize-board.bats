@@ -126,9 +126,11 @@ case "$1" in
     exit 1
     ;;
   is-active) [ -e "$FLAGS/active-$u" ]; exit ;;
+  # A oneshot that is running: "activating", which is-active says no to.
+  show) [ -e "$FLAGS/running-$u" ] && echo activating || echo inactive ;;
   is-failed) [ -e "$FLAGS/failed-$u" ]; exit ;;
   reset-failed) rm -f "$FLAGS/failed-$u" ;;
-  stop) rm -f "$FLAGS/active-$u" ;;
+  stop) rm -f "$FLAGS/active-$u" "$FLAGS/running-$u" ;;
   mask) : >"$FLAGS/masked-$u"; rm -f "$FLAGS/enabled-$u" ;;
   disable)
     rm -f "$FLAGS/enabled-$u"
@@ -201,9 +203,72 @@ revert() {
   run "$STEP"
   [ "$status" -eq 0 ]
   ran "apt-get update -qq"
-  ran "apt-get upgrade -y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef"
+  ran "apt-get upgrade -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef"
   [[ "$output" == *"upgraded 70 package(s)"* ]]
   [ -e "$UNOQ_RUN_DIR/unoq-packages-changed" ]
+}
+
+@test "an apt-daily run already under way is stopped before the upgrade" {
+  # Its timer was overdue by months on a board whose clock had just been set,
+  # so it was downloading when the upgrade asked for the lock. Found on a 2 GB
+  # board. It only downloads, so stopping it loses nothing.
+  stock_board
+  : >"$FLAGS/running-apt-daily.service"
+  run "$STEP"
+  [ "$status" -eq 0 ]
+  ran "systemctl stop apt-daily.service"
+  stop_at=$(grep -nxF "systemctl stop apt-daily.service" "$STUB_LOG" | cut -d: -f1)
+  upgrade_at=$(grep -n "^apt-get upgrade" "$STUB_LOG" | cut -d: -f1)
+  [ "$stop_at" -lt "$upgrade_at" ]
+}
+
+@test "an apt-daily-upgrade run is waited for, never stopped" {
+  # It installs: stopping dpkg half way is how a package ends up broken.
+  stock_board
+  : >"$FLAGS/running-apt-daily-upgrade.service"
+  # It finishes while the step waits.
+  stub_body sleep <<'SH'
+rm -f "$FLAGS/running-apt-daily-upgrade.service"
+SH
+  run "$STEP"
+  [ "$status" -eq 0 ]
+  refute ran "systemctl stop apt-daily-upgrade.service"
+  [[ "$output" == *"waited for apt-daily-upgrade.service to finish installing"* ]]
+  ran_like "^apt-get upgrade"
+}
+
+@test "an apt-daily-upgrade run that will not finish stops the step before the upgrade" {
+  stock_board
+  : >"$FLAGS/running-apt-daily-upgrade.service"
+  stub sleep
+  run "$STEP"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"still installing after 15 minutes"* ]]
+  refute ran_like "^apt-get upgrade"
+}
+
+@test "an index another apt holds is waited for, and any other failure is not" {
+  stock_board
+  stub sleep
+  real="$(cat "$STUB_DIR/apt-get")"
+  # Held twice, then free.
+  { printf '%s\n' '#!/bin/bash' 'if [ "$1" = update ] && [ "$(cat "$FLAGS/held" 2>/dev/null || echo 0)" -lt 2 ]; then' \
+    '  echo $(($(cat "$FLAGS/held" 2>/dev/null || echo 0) + 1)) >"$FLAGS/held"' \
+    '  echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 6204 (apt-get)" >&2; exit 100' fi
+    tail -n +2 <<<"$real"; } >"$STUB_DIR/apt-get"
+  run "$STEP"
+  [ "$status" -eq 0 ]
+  [ "$(grep -cx "sleep 10" "$STUB_LOG")" = 2 ]
+  [[ "$output" != *"stale index"* ]]
+
+  stub_body apt-get <<'SH'
+[ "$1" = update ] && { echo "E: Failed to fetch http://deb.debian.org/" >&2; exit 100; }
+exit 0
+SH
+  : >"$STUB_LOG"
+  run "$STEP"
+  refute ran "sleep 10"
+  [[ "$output" == *"stale index"*"Failed to fetch"* ]]
 }
 
 @test "the upgrade never removes a package to move forward" {
