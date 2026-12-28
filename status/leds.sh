@@ -448,13 +448,18 @@ case "${1:-}" in
     sample_and_set 1
     ;;
   run)
-    apply_triggers
     # SIGKILL never runs a trap, which is why the unit also has ExecStopPost.
     # Dark first: the kernel blinks without us, so a blink left running would
     # outlive the thing that decided on it.
     trap 'all_off; restore_triggers; exit 0' TERM INT
     n=0
     while true; do
+      # Every pass, not once. The kernel binds a channel to its default trigger
+      # when that trigger first appears, and phy0tx appears with the wifi
+      # driver: 25 seconds after this service had started, on a 2 GB board. It
+      # took LED 2's green back, chan_ours then said not ours for good, and a
+      # healthy board showed a dark LED that flickered with the wifi.
+      apply_triggers
       probe=0
       [ $((n % NET_EVERY)) -eq 0 ] && probe=1
       sample_and_set "$probe"

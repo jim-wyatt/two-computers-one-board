@@ -54,6 +54,13 @@ setup() {
 
   stub sudo
   stub curl
+  # A clock that is already right, unless a test says otherwise: the machine
+  # running the tests must not decide what the clock check says.
+  stub timedatectl 0 yes
+  # Where a workspace that does not fit in home goes. Not the real /opt.
+  export UNOQ_OPT_DIR="$BATS_TEST_TMPDIR/opt"
+  mkdir -p "$UNOQ_OPT_DIR/zephyrproject"
+  unset ZEPHYR_WORKSPACE
   # The sudo refresher sleeps a minute between refreshes, in the background,
   # for the whole run. A sleep that returned at once would make it spin; this
   # one makes its minute a twentieth of a second.
@@ -341,6 +348,137 @@ installed() {
   mkdir -p "$HOME/zephyrproject/zephyr" "$HOME/zephyr-sdk-1.0.1"
   bootstrap
   [[ "$output" == *"only 3943 MB free"* ]]
+}
+
+# two_disks <home MB free> </opt MB free> - each on a partition of its own.
+two_disks() {
+  stub_body df <<SH
+case "\$*" in
+  *"$UNOQ_OPT_DIR"* | *zephyrproject/) echo "x"; echo "/dev/r 9800 5000 $2 54% /" ;;
+  *) echo "x"; echo "/dev/h 3600 600 $1 17% /home/arduino" ;;
+esac
+SH
+}
+
+@test "a workspace that will not fit in home goes in /opt, linked from home" {
+  # The 2 GB board: 2.9 GB free in a 3.6 GB home, 4.3 GB on a 9.8 GB root.
+  two_disks 2910 4300
+  bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the Zephyr workspace goes in $UNOQ_OPT_DIR (4300 MB free)"* ]]
+  ran_like "^sudo install -d -o $(id -un) -g $(id -gn) -m 0755 $UNOQ_OPT_DIR/zephyrproject\$"
+  [ "$(readlink "$HOME/zephyrproject")" = "$UNOQ_OPT_DIR/zephyrproject" ]
+}
+
+@test "a ZEPHYR_WORKSPACE you set is never moved" {
+  tight_disk
+  ZEPHYR_WORKSPACE="$BATS_TEST_TMPDIR/mine" bootstrap
+  [ ! -L "$HOME/zephyrproject" ]
+  refute ran_like "^sudo install -d .*zephyrproject"
+  [[ "$output" == *"only 3943 MB free"* ]]
+}
+
+@test "the workspace is not moved where that would not help" {
+  # One filesystem for both; too little room in /opt; less room than home has.
+  tight_disk
+  bootstrap
+  [ ! -L "$HOME/zephyrproject" ]
+  for free in "2400 2400" "5900 3600"; do
+    # shellcheck disable=SC2086 # two numbers, two arguments
+    two_disks $free
+    bootstrap
+    [ ! -L "$HOME/zephyrproject" ]
+    [[ "$output" == *"only ${free% *} MB free"*"need ~3 GB"* ]]
+  done
+}
+
+@test "a workspace already in /opt is linked again, not downloaded twice" {
+  mkdir -p "$UNOQ_OPT_DIR/zephyrproject/.west"
+  two_disks 2100 1900
+  bootstrap
+  [ "$(readlink "$HOME/zephyrproject")" = "$UNOQ_OPT_DIR/zephyrproject" ]
+}
+
+@test "a run picked up after the link was made is not warned about home" {
+  two_disks 2910 4300
+  bootstrap
+  bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the workspace is on another partition"* ]]
+  [[ "$output" != *"need ~3 GB"* ]]
+}
+
+# --- the shell it was started from ------------------------------------------
+
+@test "a TMPDIR that does not exist, and a umask of 0000, are put right and said" {
+  # adb shell '<command>' is not a login shell: Android's TMPDIR and umask
+  # reach the run. Found on a 2 GB board, where uv's installer died in mktemp.
+  # --skip-mcu: with TMPDIR back at /tmp, the build and flash logs would land
+  # over a real run's.
+  run env PATH="$STEPS_BIN:$PATH" TMPDIR=/data/local/tmp \
+    /bin/bash -c 'umask 0000; exec /bin/bash "$0" --skip-mcu' "$PROJECT/bootstrap.sh" </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"not a login shell"*"TMPDIR=/data/local/tmp"*"is now /tmp"* ]]
+  [[ "$output" == *"umask 0000"*"is now 0002"* ]]
+}
+
+@test "a login shell's TMPDIR and umask are left as they are" {
+  bootstrap --skip-mcu
+  [[ "$output" != *"not a login shell"* ]]
+}
+
+@test "a home with no ~/.cache gets one, owned by you, before any step runs" {
+  # A root step (sudo -E keeps HOME) made it root's on a board that had none.
+  [ ! -e "$HOME/.cache" ]
+  bootstrap --skip-mcu
+  [ -d "$HOME/.cache" ]
+  [ "$(stat -c %U "$HOME/.cache")" = "$(id -un)" ]
+}
+
+@test "a uv cache that is root's stops the run, and says how to take it back" {
+  [ "$(id -u)" -ne 0 ] || skip "root can write anywhere"
+  mkdir -p "$HOME/.cache/uv"
+  chmod 555 "$HOME/.cache/uv"
+  bootstrap --skip-mcu
+  chmod 755 "$HOME/.cache/uv"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"sudo chown -R $(id -un): $HOME/.cache"* ]]
+}
+
+# --- the clock --------------------------------------------------------------
+
+@test "a clock that is not synchronized gets timesyncd restarted, and says when it is" {
+  stub_body timedatectl <<'SH'
+[ -e "$FLAGS/synced" ] && { echo yes; exit 0; }
+echo no
+SH
+  stub_body sudo <<'SH'
+printf '%s\n' "sudo${*:+ $*}" >>"$STUB_LOG"
+[ "$*" = "systemctl restart systemd-timesyncd" ] && : >"$FLAGS/synced"
+exit 0
+SH
+  bootstrap --skip-mcu
+  ran "sudo systemctl restart systemd-timesyncd"
+  [[ "$output" == *"clock set from the network"* ]]
+}
+
+@test "a clock that stays wrong is a warning, not a stop" {
+  # NTP can be blocked on a network whose HTTPS works, with a clock set by hand.
+  stub timedatectl 0 no
+  bootstrap --skip-mcu
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the clock is not synchronized"* ]]
+}
+
+@test "HTTPS refused for a certificate's dates is blamed on the clock, not the network" {
+  stub_body curl <<'SH'
+echo "curl: (60) SSL certificate problem: certificate is not yet valid" >&2
+exit 60
+SH
+  bootstrap --skip-mcu
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"HTTPS fails because the clock is wrong"* ]]
+  [[ "$output" != *"no network access"* ]]
 }
 
 @test "an older SDK lying about does not count as the one that will be downloaded" {

@@ -140,6 +140,19 @@ zephyr_at() { git -C "$WS/zephyr" describe --tags; }
   refute ran_like 'west zephyr-export'
 }
 
+@test "a workspace reached through a link is registered by its real path, and that is enough" {
+  # ~/zephyrproject -> /opt/zephyrproject on a 2 GB board. CMake's registry
+  # holds the real path, and the step re-registered on every run.
+  real="$BATS_TEST_TMPDIR/opt/zephyrproject"
+  mkdir -p "$(dirname "$real")"
+  mv "$WS" "$real"
+  ln -s "$real" "$WS"
+  echo "$real/zephyr/share/zephyr-package/cmake" >"$HOME/.cmake/packages/Zephyr/abc123"
+  ws_step v4.4.2
+  [ "$status" -eq 0 ]
+  refute ran_like 'west zephyr-export'
+}
+
 @test "a CMake registration for some other workspace is not this one" {
   # The test was whether ~/.cmake/packages/Zephyr existed at all.
   echo "/home/someone/old-zephyr/zephyr/share/zephyr-package/cmake" \

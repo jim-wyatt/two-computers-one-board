@@ -593,6 +593,26 @@ guard_at_its_limit() {
   grep -q '\[heartbeat\]' "$UNOQ_LED_DIR/unoq:user-green1/trigger"
 }
 
+@test "a trigger the kernel takes back while the loop runs is taken over again" {
+  # The wifi driver registers phy0tx after the service has started, and the
+  # kernel gives LED 2's green to it. Found on a 2 GB board: LED 2 dark.
+  offers unoq:wlan-green2 none timer phy0tx
+  UNOQ_LED_INTERVAL=0.1 "$LEDSH" run >/dev/null 2>&1 3>&- &
+  loop=$!
+  for _ in $(seq 1 50); do [ "$(look_of LED2)" = "green steady" ] && break; /bin/sleep 0.1; done
+  before="$(look_of LED2)"
+  echo 0 >"$UNOQ_LED_DIR/unoq:wlan-green2/brightness"
+  bound_to unoq:wlan-green2 phy0tx
+  for _ in $(seq 1 50); do [ "$(look_of LED2)" = "green steady" ] && break; /bin/sleep 0.1; done
+  after="$(look_of LED2)"
+  taken="$(cat "$UNOQ_LED_DIR/unoq:wlan-green2/trigger")"
+  kill "$loop"
+  wait "$loop" || true
+  [ "$before" = "green steady" ]
+  [ "$after" = "green steady" ]
+  [[ "$taken" != *"[phy0tx]"* ]]
+}
+
 # --- going dark -------------------------------------------------------------
 
 @test "off turns every channel off" {

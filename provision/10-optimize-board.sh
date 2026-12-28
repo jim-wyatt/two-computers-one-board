@@ -102,6 +102,38 @@ fi
 # REVERT: systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
 step "unattended apt"
 disable_unit apt-daily.timer apt-daily-upgrade.timer
+# Disabling a timer does not stop the run it has already started, and on a
+# board whose clock has just jumped forward that run is usually under way: the
+# timer was overdue by months. Found on a 2 GB board: apt-daily.service was
+# downloading when the upgrade below asked for the lock, and the upgrade failed
+# with an index apt-daily had half-replaced.
+#
+# apt-daily only downloads, so stopping it loses nothing. apt-daily-upgrade
+# INSTALLS, and stopping dpkg half way is how a board gets a broken package,
+# so that one is waited for instead.
+#
+# Asked by ActiveState, not is-active: both are oneshot services, which are
+# "activating" for as long as they run, and is-active says no to that.
+unit_running() {
+  case "$(systemctl show -p ActiveState --value "$1" 2>/dev/null)" in
+    active | activating | deactivating) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+if unit_running apt-daily.service; then
+  systemctl stop apt-daily.service >/dev/null 2>&1 || true
+  did "stopped the apt-daily.service run already under way (it only downloads)"
+fi
+if unit_running apt-daily-upgrade.service; then
+  echo "  apt-daily-upgrade.service is installing packages - waiting for it, up to 15 minutes"
+  for _ in $(seq 1 90); do
+    unit_running apt-daily-upgrade.service || break
+    sleep 10
+  done
+  unit_running apt-daily-upgrade.service &&
+    fail "apt-daily-upgrade.service is still installing after 15 minutes - let it finish, then re-run this script"
+  did "waited for apt-daily-upgrade.service to finish installing"
+fi
 
 # --- Keep Arduino's alsa-ucm-conf ahead of Debian backports. ---------------
 # The stock image pins src:alsa-ucm-conf to trixie-backports at 900, and once
@@ -150,7 +182,18 @@ step "system packages"
 if [ "${UNOQ_SKIP_APT_UPGRADE:-0}" = "1" ]; then
   skip "upgrade skipped (UNOQ_SKIP_APT_UPGRADE=1)"
 else
-  apt-get update -qq || warn "apt-get update failed - working from a stale index"
+  # Another apt can be reading the index: one typed in another shell, say. The
+  # lock timeout the upgrade below uses does not cover this lock, so it is
+  # tried again here, for up to five minutes. Any other failure is not retried.
+  for _ in $(seq 1 30); do
+    update_err="$(apt-get update -qq 2>&1)" && update_err="" && break
+    case "$update_err" in
+      *"Could not get lock"*) sleep 10 ;;
+      *) break ;;
+    esac
+  done
+  [ -z "$update_err" ] || warn "apt-get update failed - working from a stale index:
+        $(head -1 <<<"$update_err")"
   # -s is a dry run, so this costs a second and tells us whether to say
   # "already current" or how much we are about to do.
   PENDING="$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst')"
@@ -158,7 +201,10 @@ else
     skip "all packages already current"
   else
     echo "  upgrading $PENDING package(s) - several minutes, and it downloads"
+    # The lock timeout covers anything else that holds dpkg for a moment -
+    # a hand-run apt in another shell, say - with a wait rather than a failure.
     if DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+      -o DPkg::Lock::Timeout=300 \
       -o Dpkg::Options::=--force-confold \
       -o Dpkg::Options::=--force-confdef >/dev/null; then
       did "upgraded $PENDING package(s)"

@@ -266,6 +266,31 @@ fi
 # first run it did not exist at login, so nothing did - and everything after
 # the step that created it could not find what it had just installed.
 export PATH="$HOME/.local/bin:$PATH"
+
+# A SHELL ADB STARTED, BUT DID NOT LOG IN.
+#
+# adbd hands its shells Android's environment: TMPDIR=/data/local/tmp, which
+# does not exist on this Debian, and umask 0000. The stock image corrects both
+# in /etc/profile.d/50-fix-adb-shell.sh, which only a login shell reads - so
+# `adb shell` typed at a prompt is fine, and `adb shell '<command>'` is not.
+# Found on a 2 GB board started that way: uv's installer died in mktemp in
+# step 20, saying only "check network access", and every file the user steps
+# had written so far was writable by anyone.
+#
+# Put right here, for this run and every step under it, rather than refused:
+# the corrections are the ones the image itself makes. A TMPDIR that exists is
+# somebody's choice and is kept, and so is any umask that already keeps other
+# users from writing.
+ENV_FIXED=""
+if [ -n "${TMPDIR:-}" ] && [ ! -d "$TMPDIR" ]; then
+  ENV_FIXED="TMPDIR=$TMPDIR, which does not exist, is now /tmp"
+  export TMPDIR=/tmp
+fi
+if [ $((8#$(umask) & 8#0002)) -eq 0 ]; then
+  ENV_FIXED="${ENV_FIXED:+$ENV_FIXED; }umask $(umask), which lets anyone write what this creates, is now 0002"
+  umask 0002
+fi
+
 # Tells each step it is one of many, so that warnings about the board as a
 # whole are left for the end of this script. -E carries it through sudo.
 export UNOQ_IN_BOOTSTRAP=1
@@ -357,6 +382,27 @@ case "$COMPATIBLE" in
   *) warn "unrecognized board '$COMPATIBLE' - written for arduino,imola. Continuing." ;;
 esac
 
+[ -n "$ENV_FIXED" ] && warn "this shell was not a login shell: $ENV_FIXED"
+
+# The October 2025 factory image boots 6.16.7, a versioned kernel package with
+# no meta package beside it, so no upgrade moves it on, and it names the status
+# LEDs the way kernels before 7.0 did. Everything else works on it; LED 1 and
+# LED 2 stay dark. Said now, so it is not first heard of in step 50.
+if [ -e "$SYSROOT/sys/class/leds/red:user" ] && [ ! -e "$SYSROOT/sys/class/leds/unoq:user-red1" ]; then
+  warn "kernel $(uname -r) is older than this project's LED names: step 50 says what to install"
+fi
+
+# Made now, as you. Steps that run as root keep HOME (sudo -E), and a tool one
+# of them runs can make ~/.cache on a board that has none yet. It is then
+# root's, and uv in step 20 cannot make its cache in it. Found on a 2 GB board
+# that had been used before and had no ~/.cache.
+if [ ! -d "$HOME/.cache" ]; then
+  mkdir -p "$HOME/.cache" && did "made $HOME/.cache, as $(id -un)"
+elif [ ! -w "$HOME/.cache" ] || { [ -e "$HOME/.cache/uv" ] && [ ! -w "$HOME/.cache/uv" ]; }; then
+  fail "$HOME/.cache, or uv's directory in it, is not writable by $(id -un):
+        sudo chown -R $(id -un): $HOME/.cache   and run this again"
+fi
+
 # SUDO, ONCE, AND THEN KEPT
 # -------------------------
 # sudo remembers a password for fifteen minutes. The Zephyr workspace alone
@@ -424,6 +470,42 @@ if [ -d "$INSTALLED_WS/modules/hal/stm32" ] &&
   { [ -x "$INSTALLED_SDK/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc" ] ||
     [ -x "$INSTALLED_SDK/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc" ]; }; then
   skip "${FREE_MB} MB free in $HOME (the SDK and workspace are already installed)"
+elif [ "$FREE_MB" -lt 6000 ] && [ -z "${ZEPHYR_WORKSPACE:-}" ] &&
+  [ ! -e "$HOME/zephyrproject" ] && [ ! -L "$HOME/zephyrproject" ]; then
+  # THE 2 GB BOARD. Its home is a 3.6 GB partition, 2.9 GB of it free on the
+  # one looked at, and the workspace alone is ~2 GB of the 3.3 GB this needs.
+  # Its root is 9.8 GB. So the workspace goes on the root, in /opt, owned by
+  # you, and ~/zephyrproject is a link to it: every script, and every path in
+  # the course, still says ~/zephyrproject. The SDK stays in home: it is the
+  # smaller part, and 25-zephyr-sdk.sh has no other place for it.
+  #
+  # Only for a workspace that does not exist yet, and never over a
+  # ZEPHYR_WORKSPACE you set: either of those is a choice already made. And
+  # only where it helps: /opt on another filesystem, with more room than home.
+  # A workspace already in /opt, whose link has gone, is linked again whatever
+  # the room, because the alternative is a second copy in the smaller place.
+  # UNOQ_OPT_DIR is for the tests, which cannot write to /opt.
+  OPT_DIR="${UNOQ_OPT_DIR:-/opt}"
+  HOME_MOUNT="$(df -Pm "$HOME" | awk 'NR==2 {print $6}')"
+  read -r OPT_FREE_MB OPT_MOUNT < <(df -Pm "$OPT_DIR" 2>/dev/null | awk 'NR==2 {print $4, $6}')
+  if [ -d "$OPT_DIR/zephyrproject/.west" ] ||
+    { [ "${OPT_MOUNT:-}" != "$HOME_MOUNT" ] && [ "${OPT_FREE_MB:-0}" -ge 3500 ] &&
+      [ "$OPT_FREE_MB" -gt "$FREE_MB" ]; }; then
+    warn "only ${FREE_MB} MB free in $HOME - the Zephyr workspace goes in $OPT_DIR (${OPT_FREE_MB:-?} MB free) instead"
+    sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0755 "$OPT_DIR/zephyrproject" ||
+      fail "could not make $OPT_DIR/zephyrproject"
+    ln -s "$OPT_DIR/zephyrproject" "$HOME/zephyrproject" ||
+      fail "could not link $HOME/zephyrproject to $OPT_DIR/zephyrproject"
+    # REVERT: rm ~/zephyrproject && sudo rm -rf /opt/zephyrproject
+    did "$HOME/zephyrproject -> $OPT_DIR/zephyrproject"
+  else
+    warn "only ${FREE_MB} MB free in $HOME - the SDK and workspace need ~3 GB, and the builds more"
+  fi
+elif [ "$FREE_MB" -ge 2000 ] && [ -L "$HOME/zephyrproject" ] && [ -d "$HOME/zephyrproject" ] &&
+  [ "$(df -Pm "$HOME/zephyrproject/" | awk 'NR==2 {print $6}')" != "$(df -Pm "$HOME" | awk 'NR==2 {print $6}')" ]; then
+  # A run picked up again after the link was made: home has only the SDK and
+  # the small things to hold, which came to 1.3 GB on the 2 GB board.
+  skip "${FREE_MB} MB free in $HOME (the workspace is on another partition)"
 elif [ "$FREE_MB" -lt 6000 ]; then
   warn "only ${FREE_MB} MB free in $HOME - the SDK and workspace need ~3 GB, and the builds more"
 else
@@ -440,8 +522,36 @@ if [ "$WITH_RESCUE_ENTRY" = 1 ]; then
   skip "an SSH key in $HOME/.ssh/authorized_keys, for the rescue entry"
 fi
 
-curl -fsS --max-time 20 -o /dev/null https://github.com 2>/dev/null ||
+# THE CLOCK, before anything that speaks HTTPS.
+#
+# A board that has been off the network keeps the time it last had, and a
+# certificate is "not yet valid" to a clock that is months behind. A 2 GB board
+# came up ten months slow, with systemd-timesyncd running and never once
+# answered; a restart of it was enough. Checked here, because the alternative
+# is every download failing and each one saying something different.
+if command -v timedatectl >/dev/null 2>&1 &&
+  [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != yes ]; then
+  sudo systemctl restart systemd-timesyncd >/dev/null 2>&1 || true
+  for _ in $(seq 1 12); do
+    [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && break
+    sleep 5
+  done
+  if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then
+    did "clock set from the network: $(date -u '+%Y-%m-%d %H:%M UTC')"
+  else
+    warn "the clock is not synchronized, and says $(date -u '+%Y-%m-%d %H:%M UTC') - if that is wrong, HTTPS will fail"
+  fi
+fi
+
+if ! curl_err="$(curl -fsS --max-time 20 -o /dev/null https://github.com 2>&1)"; then
+  case "$curl_err" in
+    *"not yet valid"*)
+      fail "HTTPS fails because the clock is wrong: it says $(date -u '+%Y-%m-%d %H:%M UTC').
+        sudo systemctl restart systemd-timesyncd   then   timedatectl   until it says synchronized: yes"
+      ;;
+  esac
   fail "no network access - the SDK, Zephyr and PyPI all need to be reachable"
+fi
 skip "network reachable"
 
 # Take the stock MCU image now, while it is certainly still there.

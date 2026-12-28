@@ -129,6 +129,21 @@ SH
   [ "$(readlink "$ZEPHYR_WORKSPACE/compile_commands.json")" = "$ZEPHYR_WORKSPACE/build/compile_commands.json" ]
 }
 
+@test "beside a workspace in a directory that is not yours, it goes inside it" {
+  # /opt/zephyrproject on a 2 GB board: the workspace is yours, /opt is root's.
+  [ "$(id -u)" -ne 0 ] || skip "root can write anywhere"
+  unset MPY_HOME
+  opt="$BATS_TEST_TMPDIR/opt"
+  mkdir -p "$opt"
+  mv "$ZEPHYR_WORKSPACE" "$opt/zephyrproject"
+  ln -s "$opt/zephyrproject" "$ZEPHYR_WORKSPACE"
+  chmod 555 "$opt"
+  run "$SCRIPT"
+  chmod 755 "$opt"
+  [ -d "$opt/zephyrproject/micropython/src/.git" ]
+  [ ! -e "$opt/micropython" ]
+}
+
 @test "with no MPY_HOME it goes beside the workspace's real path, not into HOME" {
   unset MPY_HOME
   big="$BATS_TEST_TMPDIR/big"

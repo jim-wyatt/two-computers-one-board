@@ -47,6 +47,17 @@ if [ "$found" = 6 ]; then
   skip "all six channels present and writable"
 elif [ "$found" -gt 0 ]; then
   warn "only $found of 6 LED channels found - the service will drive what it can"
+elif [ -e "$LED_DIR/red:user" ] || [ -e "$LED_DIR/green:wlan" ]; then
+  # The same six channels under the names kernels before 7.0 gave them. The
+  # factory image of October 2025 (BUILD_ID 20251024-412) boots 6.16.7, which
+  # it installs as a versioned package with no meta package beside it, so no
+  # upgrade ever moves it on. Arduino's linux-image-arduino does.
+  warn "this kernel ($(uname -r)) names the LEDs the old way (red:user, green:wlan, ...)"
+  warn "  the names this project drives come with Arduino's kernel 7.0 and later:"
+  warn "    sudo systemctl enable --now ssh            # a kernel on trial is judged by SSH being up"
+  warn "    sudo bash provision/82-boot-counting.sh    # so a bad kernel falls back by itself"
+  warn "    sudo apt install linux-image-arduino && sudo reboot"
+  warn "  then run this step again. Until then LED 1 and LED 2 stay dark"
 else
   warn "no unoq:* LEDs under $LED_DIR - is this an UNO Q?"
   warn "  the service is still installed; it degrades to doing nothing"

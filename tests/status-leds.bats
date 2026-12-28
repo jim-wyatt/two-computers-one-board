@@ -137,6 +137,22 @@ revert() {
   ran "systemctl enable --now $U"
 }
 
+@test "LEDs under a pre-7.0 kernel's names say which kernel to install" {
+  # The October 2025 factory image boots 6.16.7, which names the same six
+  # channels red:user ... blue:bt. Found on a 2 GB board.
+  for ch in red:user green:user blue:user red:panic green:wlan blue:bt; do
+    mkdir -p "$UNOQ_LED_DIR/$ch"
+    : >"$UNOQ_LED_DIR/$ch/brightness"
+  done
+  run "$STEP"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"names the LEDs the old way"* ]]
+  [[ "$output" == *"sudo apt install linux-image-arduino"* ]]
+  [[ "$output" == *"provision/82-boot-counting.sh"* ]]
+  refute grep -q "is this an UNO Q" <<<"$output"
+  [ -f "$UNIT" ]
+}
+
 # --- the second run ---------------------------------------------------------
 
 @test "a second run changes nothing" {
