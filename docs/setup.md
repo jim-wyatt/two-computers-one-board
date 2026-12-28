@@ -375,10 +375,7 @@ where the board timed above had 144.
 > **What has not been checked.** On that board the link into `/opt`, the clock
 > and the login environment were put right by hand, and `bootstrap.sh` was
 > changed afterwards to do the same. The test suite covers those changes; a
-> board that needs them has not yet been set up by the script alone. Nor has a
-> freshly restored 2 GB board. If you do either, an
-> [issue](https://github.com/jim-wyatt/two-computers-one-board/issues) saying
-> what happened would help everyone after you.
+> board that needs them has not yet been set up by the script alone.
 
 ### A board with an older image
 
