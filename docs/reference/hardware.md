@@ -382,6 +382,12 @@ header ends. From the board's edge inwards they are LED 4, LED 3, LED 2 and
 LED 1. So the two nearest the edge are the
 microcontroller's, and the two further in are Linux's.
 
+The `unoq:` names come with Arduino's newer kernels. 6.16.7, on the factory
+image of October 2025, calls the same six channels `red:user`, `green:user`,
+`blue:user`, `red:panic`, `green:wlan` and `blue:bt`, and nothing in this
+project drives those: [A board with an older
+image](../setup.md#a-board-with-an-older-image).
+
 ### Six sysfs entries are two LEDs
 
 `/sys/class/leds/unoq:*` lists six writable channels, and it is very natural to

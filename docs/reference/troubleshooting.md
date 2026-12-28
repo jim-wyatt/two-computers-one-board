@@ -135,6 +135,84 @@ signal.
 `inactive (dead)` once they have run. They are one-shot jobs, and that is what
 finished looks like.
 
+## Setting up
+
+What stopped `./bootstrap.sh`, or the steps before it, on a 2 GB board that had
+been used before and carried the October 2025 factory image. The script now
+handles most of these itself. They are here for a checkout older than that, and
+for when it cannot.
+
+**`No network with SSID '...' found`** from `nmcli device wifi connect`, and
+the network is hidden. Adding `hidden yes` gave the same message. Save a
+profile, then bring it up; the second command asks for the password:
+
+```bash
+sudo nmcli connection add type wifi ifname wlan0 con-name home ssid "your network name" \
+  802-11-wireless.hidden yes wifi-sec.key-mgmt wpa-psk
+nmcli --ask connection up home
+```
+
+The board joins it by itself from then on. `wpa-psk` is
+what was tried, and is right for WPA2. A network that is WPA3 only should want
+`sae` in its place.
+
+**`SSL certificate problem: certificate is not yet valid`**, or `HTTPS fails
+because the clock is wrong` from `bootstrap.sh`. The board has been off the
+network and its clock is behind. That one was ten months behind, and
+`systemd-timesyncd` was running without having had an answer. A restart was
+enough:
+
+```bash
+sudo systemctl restart systemd-timesyncd
+timedatectl                                 # "System clock synchronized: yes"
+```
+
+`bootstrap.sh` does this itself and waits up to a minute. If it warns that `the
+clock is not synchronized` and carries on, the network may be blocking NTP; with
+the right time set by hand, the setup works all the same.
+
+**`Could not get lock /var/lib/apt/lists/lock`** and then `FAILED  apt-get
+upgrade` in stage `10`. The board's daily update job was already running: its
+timer had been overdue for months, and fired when the clock was put right. Stage
+`10` switches the timer off, but that does not stop a run already under way. It
+now stops the one that only downloads (`apt-daily`), and waits up to 15 minutes
+for the one that installs (`apt-daily-upgrade`). On an older checkout, wait
+until this says `inactive`, then run `./bootstrap.sh` again:
+
+```bash
+systemctl show -p ActiveState --value apt-daily.service
+```
+
+Not `systemctl is-active`: while the job runs its state is `activating`, and
+`is-active` counts that as a no.
+
+**`uv ... install failed - check network access`** in stage `20`, and the
+network is fine. Look at `echo $TMPDIR`. If it is `/data/local/tmp`, the setup
+was started with `adb shell '<command>'`, which is not a login shell and keeps
+Android's settings: a temporary directory that does not exist here, and a
+`umask` of `0000`, which makes every file it creates writable by anyone. Typing
+`adb shell` and working at the prompt avoids both, because the image corrects
+them at login. For a command from a script, ask for a login shell:
+
+```bash
+adb shell 'bash -lc "cd ~/two-computers-one-board && ./bootstrap.sh"'
+```
+
+`bootstrap.sh` now corrects both for its own run, and warns that it did. It does
+not go back over files made before it: `find ~ -xdev -perm -0002 ! -type l`
+lists any that are writable by anyone, a checkout cloned that way among them.
+
+**`failed to create directory ... .cache/uv: Permission denied`** in stage `20`.
+`~/.cache` belongs to root: a step running as root created it, on a board that
+had none. `sudo chown -R "$(id -un)": ~/.cache`, and run it again. The script now
+makes the directory first, as you.
+
+**`names the LEDs the old way`** from stage `50`, and LED 1 and LED 2 are dark.
+The board runs a kernel from before 7.0, which calls the LEDs `red:user`,
+`green:wlan` and so on. [A board with an older
+image](../setup.md#a-board-with-an-older-image) has the commands that move it to
+Arduino's current one.
+
 ## The board looks dead
 
 **Firmware flashed and "Verified OK", but nothing runs.**
@@ -491,7 +569,8 @@ link, and `ip -br addr` prints all of them.
 **`no network access - the SDK, Zephyr and PyPI all need to be reachable`**
 from `bootstrap.sh`. Its first check fetches `https://github.com` and gives up
 after 20 seconds. Nothing has been changed yet. Get the board online, confirm
-with `curl -I https://github.com`, and run `./bootstrap.sh` again.
+with `curl -I https://github.com`, and run `./bootstrap.sh` again. If curl
+complains about a certificate instead, it is [the clock](#setting-up).
 
 **`the gadget is not bound to a UDC - nothing would be left`** from
 `net/wifi.sh off` or `check`. The board is not a USB device to anything right
@@ -593,14 +672,14 @@ id: f182…-7.0.1+2-1.conf      two tries left, one used
 id: f182…-7.0.1+0-3.conf      bad: three boots and never marked good
 ```
 
-An entry at `+0` is sorted below every good one, so the board boots the previous kernel without anyone touching it. That is the safety net working, not a fault. LED 2 shows both: a slow yellow blink while a counted boot waits to be marked good, and a slow blue blink once an entry has been set aside at `+0` ([hardware.md](hardware.md#what-this-project-shows-on-them)). To find out why the new kernel failed, look at its boot. `journalctl --list-boots` lists them, and in a failed one `systemctl status unoq-boot-health` says whether the boot never finished or `sshd` never came up. Once the cause is fixed, reinstall the kernel package, which writes a fresh entry with a full counter. To keep the old kernel for good, remove the new one.
+An entry at `+0` is sorted below every good one, so the board boots the previous kernel without anyone touching it. That is the safety net working, not a fault. LED 2 shows both: a slow yellow blink while a counted boot waits to be marked good, and a slow blue blink once an entry has been set aside at `+0` ([hardware.md](hardware.md#what-this-project-shows-on-them)). The mark comes a little over three minutes into the boot, not at once: the check waits for the boot to finish, which takes [two minutes by design](#two-minutes-of-userspace-is-deliberate), and then a minute more. To find out why the new kernel failed, look at its boot. `journalctl --list-boots` lists them, and in a failed one `systemctl status unoq-boot-health` says whether the boot never finished or `sshd` never came up. Once the cause is fixed, reinstall the kernel package, which writes a fresh entry with a full counter. To keep the old kernel for good, remove the new one.
 
 **Testing it with one reboot.** Boot counting needs U-Boot to let systemd-boot rename a file on the EFI partition. On the UNO Q it does: this test passed, and the boot it counted logged `Marked boot as 'good'. (Boot attempt counter is at 1.)`. To check it again, after a U-Boot update say, boot the kernel the board already runs through a second, counted entry, so the worst case is an ordinary boot. `bootctl set-oneshot` cannot pick it, because Linux cannot write U-Boot's EFI variables (`bootctl status` lists none), so the test points `loader.conf`'s `default` at it for a while:
 
 ```bash
 sudo bash ~/two-computers-one-board/provision/82-boot-counting.sh   # if it is not installed yet
 cd /boot/efi/loader
-E="$(ls entries/*.conf | head -1)"                                  # the current entry
+E="$(ls entries/*-"$(uname -r)".conf)"                               # the running kernel's entry
 sudo sh -c "sed 's/^title .*/title counting test/' '$E' > entries/unoq-test+1.conf"
 sudo cp loader.conf loader.conf.unoq-test.bak
 sudo sed -i 's/^default .*/default unoq-test*/' loader.conf
@@ -621,6 +700,7 @@ A few minutes after the board is back, past the health check:
 cd /boot/efi/loader
 sudo mv loader.conf.unoq-test.bak loader.conf
 sudo rm entries/unoq-test*.conf
+sudo reboot                                                         # back to the ordinary entry
 ```
 
 ### Booting the rescue entry once

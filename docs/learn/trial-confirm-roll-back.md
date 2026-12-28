@@ -80,7 +80,7 @@ first second**, because nothing on the stock image waits before the step that
 marks it. That is the MCU's "confirm in the first line of `main`" mistake, one
 layer up: a counter that calls every boot good protects nothing. So the project
 adds `unoq-boot-health.service`, which `systemd-bless-boot` waits for. It
-passes once the boot has finished and `sshd` is listening, a minute in. That is
+passes if `sshd` is listening a minute after the boot has finished. That is
 the thing you would have to visit the board to restore.
 
 The fallback was tried too, with an entry built never to confirm: a copy of

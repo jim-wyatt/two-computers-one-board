@@ -64,8 +64,9 @@ cd ~/two-computers-one-board && ./bootstrap.sh
 
 That is the whole setup. It took 19 minutes on a factory-restored board over
 home broadband. Most of the download is the Zephyr workspace (~2 GB) and SDK
-(~0.8 GB), and it needs about 6 GB free. It has been run on the UNO Q with 4 GB of memory and
-32 GB of storage; the one with 2 GB and 16 GB is untested. The VENTUNO Q is a
+(~0.8 GB), and it needs about 6 GB free. That is the UNO Q with 4 GB of memory and
+32 GB of storage. It has also been set up on one with 2 GB and 16 GB, which
+needs [a little more care](docs/setup.md#the-2-gb-model). The VENTUNO Q is a
 different board, and this project does not target it.
 Run it as yourself; it asks for `sudo` where it needs it.
 
