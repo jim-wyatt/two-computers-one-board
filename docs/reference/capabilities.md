@@ -126,7 +126,7 @@ uses one.
 | Item | What it is | Evidence | Used today | Demo |
 |---|---|---|---|---|
 | Wifi | `wlan0`, driver `ath10k_snoc`, `phy0` | `/sys/class/net/wlan0/device/uevent` | **Yes**: the uplink, [`net/wifi.sh`](../../net/wifi.sh) | **Yes**: [#160](https://github.com/jim-wyatt/two-computers-one-board/issues/160) |
-| Bluetooth | `hci0`, `hci_uart_qca` on a UART of its own (`serial@4a8c000`) | `/sys/class/bluetooth/hci0/device/uevent` | **Disabled**: `bluetooth.service` is turned off by [`10-optimize-board.sh`](../../provision/10-optimize-board.sh), with the revert command beside it | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
+| Bluetooth | `hci0`, `hci_uart_qca` on a UART of its own (`serial@4a8c000`) | `/sys/class/bluetooth/hci0/device/uevent` | **Only with `--with-ble-sensor`**: [`unoq-ble-sensor`](mpu.md#bluetooth-sensor) serves the BME680's readings, and its step turns `bluetooth.service` on. Otherwise [`10-optimize-board.sh`](../../provision/10-optimize-board.sh) turns it off | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
 | USB-C | One port, `4e00000.usb`, data role `host [device]`, `power_operation_mode` `default` | `/sys/class/typec/port0/`, `/sys/class/udc/` | **Yes**: the composite gadget and `br-usb`, [usb.md](usb.md) | No (already a whole reference page) |
 
 ### Media
