@@ -2,7 +2,7 @@
 #    tools/update-constraints.sh
 annotated-doc==0.0.7
     # via fastapi
-annotated-types==0.8.0
+annotated-types==0.9.0
     # via pydantic
 anyio==4.16.0
     # via
@@ -13,7 +13,7 @@ ast-serialize==0.13.1
     # via mypy
 cbor2==6.3.0
     # via smp
-clang-format==23.1.5
+clang-format==23.1.8
     # via unoq (pyproject.toml)
 click==8.5.1
     # via
@@ -23,13 +23,13 @@ codespell==2.4.3
     # via unoq (pyproject.toml)
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
-coverage==7.17.5
+coverage==7.18.1
     # via pytest-cov
 crcmod==1.7
     # via smp
 deepmerge==4.0.1
     # via zensical
-fastapi==0.165.0
+fastapi==0.170.2
     # via unoq (pyproject.toml)
 gpiod==2.6.0
     # via unoq (pyproject.toml)
@@ -39,13 +39,13 @@ h11==0.16.0
     #   uvicorn
 hatchling==1.33.0
     # via -r build-tools.in
-httpcore2==2.16.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.4 ; sys_platform != 'emscripten'
     # via httpx2
-httpx2==2.16.2
+httpx2==2.18.4
     # via unoq (pyproject.toml)
 httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
     # via httpx2
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   httpx2
@@ -59,17 +59,17 @@ jinja2==3.1.6
     # via zensical
 librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via mypy
-markdown==3.11.4
+markdown==3.11.5
     # via
     #   pymdown-extensions
     #   zensical
 markupsafe==3.0.4
     # via jinja2
-mypy==2.4.1
+mypy==2.5.0
     # via unoq (pyproject.toml)
 mypy-extensions==1.2.0
     # via mypy
-opentelemetry-api==1.45.2
+opentelemetry-api==1.46.2
     # via fastapi
 packaging==26.4
     # via
@@ -92,11 +92,11 @@ pydantic==2.14.4
     #   smp
 pydantic-core==2.50.5
     # via pydantic
-pygments==2.21.0
+pygments==2.21.1
     # via
     #   pytest
     #   zensical
-pymdown-extensions==13.1.2
+pymdown-extensions==14.1
     # via zensical
 pyserial==3.5
     # via unoq (pyproject.toml)
@@ -106,11 +106,11 @@ pytest==9.2.0
     #   pytest-cov
 pytest-cov==7.1.0
     # via unoq (pyproject.toml)
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   pymdown-extensions
     #   zensical
-ruff==0.17.6
+ruff==0.17.8
     # via unoq (pyproject.toml)
 setuptools==84.2.1
     # via -r build-tools.in
@@ -118,11 +118,11 @@ smbus2==0.6.1
     # via unoq (pyproject.toml)
 smp==4.3.0
     # via smpclient
-smpclient==7.4.0
+smpclient==7.5.0
     # via unoq (pyproject.toml)
 spidev==3.8
     # via unoq (pyproject.toml)
-starlette==1.10.0
+starlette==1.11.2
     # via fastapi
 tomli==2.5.0
     # via zensical
@@ -134,7 +134,7 @@ truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
     #   httpcore2
     #   httpx2
-types-markdown==3.11.4.20261128
+types-markdown==3.11.5.20261229
     # via unoq (pyproject.toml)
 typing-extensions==4.16.0
     # via
@@ -151,9 +151,9 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.55.0
+uvicorn==0.58.0
     # via unoq (pyproject.toml)
 wheel==0.48.0
     # via -r build-tools.in
-zensical==0.1.4
+zensical==0.1.8
     # via unoq (pyproject.toml)
