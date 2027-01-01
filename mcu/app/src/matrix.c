@@ -20,8 +20,8 @@
  * build believes PF0..PF10 are free.
  *
  * The pin pairing and the 10us slot come from Arduino's own implementation for
- * this panel (ArduinoCore-zephyr, loader/matrix.inc) - it is the only
- * description of how this hardware is wired that exists. The grayscale is not
+ * this panel (ArduinoCore-zephyr, loader/matrix.inc), which was the only
+ * description of the wiring when this was written. The grayscale is not
  * theirs: see the phase comment below.
  */
 #include <zephyr/kernel.h>
@@ -48,6 +48,11 @@
 
 #define MATRIX_TIMER DT_NODELABEL(counter_matrix)
 #define MATRIX_PORT  DT_NODELABEL(gpiof)
+
+/* Zephyr 4.5 has a driver for this panel, on the same pins and timer. The
+ * overlay turns it off; this is for the day a board file turns it on again. */
+BUILD_ASSERT(!IS_ENABLED(CONFIG_DISPLAY_CHARLIEPLEX_LED_MATRIX),
+	     "Zephyr's LED matrix driver is on, and would fight this one for PF0..PF10 and TIM17");
 
 static const struct device *const timer = DEVICE_DT_GET(MATRIX_TIMER);
 static const struct device *const port = DEVICE_DT_GET(MATRIX_PORT);

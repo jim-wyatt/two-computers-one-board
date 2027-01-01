@@ -232,7 +232,7 @@ command line for one run, for example `BUILD_DIR=/tmp/b zbuild`.
 | `ZEPHYR_SDK` | `~/zephyr-sdk-<ZEPHYR_SDK_VERSION>` | `env.sh`, `mcu/zbuild.sh`, `mcu/flash-all.sh`, `mcu/ztest.sh` | Where the Zephyr SDK (the cross-compiler) is installed. Unset, it follows `ZEPHYR_SDK_VERSION`, so changing the version is enough. |
 | `ZEPHYR_SDK_VERSION` | `1.0.1` | `provision/user/25-zephyr-sdk.sh`, and through `ZEPHYR_SDK`'s default everything that reads that | Which SDK release that step downloads, into `~/zephyr-sdk-<version>`. A pin: see the note below. |
 | `UV_VERSION` | `0.14.0` | `provision/user/20-host-tools.sh` | Which uv release that step installs, or brings an existing uv to. A pin: see the note below. |
-| `ZEPHYR_VERSION` | `v4.4.2` | `provision/user/30-zephyr-workspace.sh` | Which Zephyr release the workspace is created at. A pin: see the note below. |
+| `ZEPHYR_VERSION` | `v4.5.1` | `provision/user/30-zephyr-workspace.sh` | Which Zephyr release the workspace is created at. A pin: see the note below. |
 | `BOARD` | `arduino_uno_q` | `mcu/zbuild.sh`, `mcu/flash-all.sh` | The Zephyr board to build for. `env.sh` exports the same value. |
 | `BUILD_DIR` | `~/zephyrproject/build` for this project's app, `build-<name>` for any other | `mcu/zbuild.sh` | The build directory. With it set, `zflash` no longer finds the image by itself: name it, as `zbuild` prints at the end. |
 | `IMAGE_VERSION` | `0.0.0+<seconds since 1970>` | `mcu/zbuild.sh` | The version signed into the image, which `fota.images()` reports. The default makes every build distinguishable, and newer than the last. The bootloader refuses an image older than the one running, so a version set by hand has to be higher than the running one, build number included. |

@@ -63,7 +63,7 @@ static const struct spi_config spi_link_cfg = {
 	 * The frequency is Linux's to choose; a slave's is only checked against
 	 * the prescaler table, so any rate the table holds will do. */
 	.frequency = 1000000,
-	.operation = SPI_OP_MODE_SLAVE | SPI_WORD_SET(8) | SPI_TRANSFER_MSB,
+	.operation = SPI_OP_MODE_PERIPHERAL | SPI_WORD_SET(8) | SPI_TRANSFER_MSB,
 };
 
 static bool nss_low(const struct device *port)

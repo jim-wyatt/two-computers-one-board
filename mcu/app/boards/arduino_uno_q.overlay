@@ -10,15 +10,27 @@
 	chosen {
 		zephyr,console = &lpuart1;
 		zephyr,shell-uart = &lpuart1;
+		/* The board file's choice is the LED panel, through the driver
+		 * turned off below. Nothing here asks for a default display. */
+		/delete-property/ zephyr,display;
 	};
 };
 
 /*
- * The 8x13 LED panel. Upstream Zephyr's board does not describe it at all -
- * the wiring is only recorded in Arduino's core - so both halves are declared
- * here: the port the 104 LEDs are charlieplexed across, and the timer that
- * paces the refresh. See mcu/app/src/matrix.c.
+ * The 8x13 LED panel. Both halves that mcu/app/src/matrix.c drives are
+ * declared here: the port the 104 LEDs are charlieplexed across, and the timer
+ * that paces the refresh. The board file says the same from Zephyr 4.5 on.
  */
+
+/* From Zephyr 4.5 the board file also gives the panel a driver of Zephyr's
+ * own, on these same pins and this same timer. CONFIG_DISPLAY, which the LCD
+ * needs, builds it, and it starts at boot, before matrix.c does. Two drivers
+ * cannot share the panel, so that one is off; matrix.c stops the build if it
+ * is ever on.
+ */
+&led_matrix {
+	status = "disabled";
+};
 
 /* PF0..PF10 carry the panel. Enabling the port is what turns its clock on;
  * matrix.c then drives MODER/BSRR directly, because the pins have to change
@@ -68,6 +80,11 @@
 	status = "okay";
 	pinctrl-0 = <&spi3_sck_pg9 &spi3_miso_pg10 &spi3_mosi_pb5 &spi3_nss_pg12>;
 	pinctrl-names = "default";
+	/* Interrupt 99 at priority 5. The panel's refresh, TIM17, runs at 0 and
+	 * has 10us to light each LED, so the SPIs' handlers sit below it. Zephyr's
+	 * STM32U5 files had both SPIs at 5 up to 4.4, and have them at 0 from 4.5.
+	 * &spi2 below does the same. */
+	interrupts = <99 5>;
 };
 
 /*
@@ -86,8 +103,8 @@
 
 /* TIM5: a free-running 32-bit counter at 1 MHz, so one count is one
  * microsecond and the counter wraps every 71.6 minutes. The tick timestamps.
- * The kernel's own cycle counter is LPTIM1 on the 32768 Hz crystal (the
- * board's stm32_lp_tick_source), about 30 us a count. */
+ * The kernel's own cycle counter is SysTick at 160 MHz, which wraps every
+ * 26.8 s. */
 &timers5 {
 	status = "okay";
 	st,prescaler = <159>;
@@ -223,6 +240,7 @@
 &spi2 {
 	pinctrl-0 = <&spi2_sck_pb13 &spi2_miso_pb14 &spi2_mosi_pb15>;
 	cs-gpios = <&gpiob 9 GPIO_ACTIVE_LOW>;
+	interrupts = <60 5>;
 };
 
 /* The microSD slot shares the bus. Its select is driven high from GPIO init

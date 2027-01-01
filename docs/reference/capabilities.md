@@ -41,7 +41,7 @@ The board file enables these. The SoC has more (see
 | Item | What it is | Evidence | Used today | Demo |
 |---|---|---|---|---|
 | Core clock | Cortex-M33 at 160 MHz, from `pll1` fed by MSIS; a 16 MHz HSE and 32.768 kHz LSE crystal are also enabled | `&rcc`, `&pll1`, `&clk_hse`, `&clk_lse` in `-common.dtsi` | Implicitly, by everything | No |
-| `lptim1` | Low-power timer, Zephyr's system tick, clocked from the LSE | `stm32_lp_tick_source: &lptim1` | Implicitly: Zephyr's kernel clock | No |
+| `lptim1` | Low-power timer, clocked from the LSE. The board file names it as the system tick, which takes effect only with `CONFIG_PM` | `zephyr,system-timer = &lptim1` | No: without `CONFIG_PM`, Zephyr's tick is the Cortex-M33's SysTick, at 160 MHz | No |
 | `timers17` | General-purpose timer | project overlay, `counter_matrix` | **Yes**: paces the LED panel refresh, [`matrix.c`](../../mcu/app/src/matrix.c) | No |
 | `rtc` | Real-time clock on the LSE crystal | `&rtc` `okay` | No | Maybe |
 | `iwdg` | Independent watchdog, `watchdog0` alias | `&iwdg` `okay` | **No**: the MCU's watchdog is unclaimed | **Yes**: [#161](https://github.com/jim-wyatt/two-computers-one-board/issues/161) |

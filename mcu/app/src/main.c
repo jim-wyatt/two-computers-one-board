@@ -286,9 +286,7 @@ static int cmd_app_hang(const struct shell *sh, size_t argc, char **argv)
  * Three of the STM32's general-purpose timers, all on the 160 MHz APB1 timer
  * clock and set up in boards/arduino_uno_q.overlay:
  *
- *   TIM5  a free-running 32-bit counter at 1 MHz. The tick timestamps. The
- *         kernel's own cycle counter is LPTIM1 on the 32 kHz crystal here,
- *         about 30 us a count, too coarse to time a 10 ms schedule by.
+ *   TIM5  a free-running 32-bit counter at 1 MHz. The tick timestamps.
  *   TIM3  PWM out on D3 (PB0, TIM3_CH3), counting at 1 MHz.
  *   TIM2  PWM capture in on D2 (PB3, TIM2_CH2), at the full 160 MHz.
  *

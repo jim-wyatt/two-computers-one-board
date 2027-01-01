@@ -56,11 +56,11 @@ static const struct gpio_dt_spec backlight = GPIO_DT_SPEC_GET(DT_PATH(zephyr_use
  * lcd_report(). */
 static const struct mipi_dbi_config write_cfg = {
 	.mode = MIPI_DBI_MODE_SPI_4WIRE,
-	.config = MIPI_DBI_SPI_CONFIG_DT(LCD_PANEL, SPI_OP_MODE_MASTER | SPI_WORD_SET(8), 0),
+	.config = MIPI_DBI_SPI_CONFIG_DT(LCD_PANEL, SPI_OP_MODE_CONTROLLER | SPI_WORD_SET(8), 0),
 };
 static struct mipi_dbi_config read_cfg = {
 	.mode = MIPI_DBI_MODE_SPI_4WIRE,
-	.config = MIPI_DBI_SPI_CONFIG_DT(LCD_PANEL, SPI_OP_MODE_MASTER | SPI_WORD_SET(8), 0),
+	.config = MIPI_DBI_SPI_CONFIG_DT(LCD_PANEL, SPI_OP_MODE_CONTROLLER | SPI_WORD_SET(8), 0),
 };
 
 static uint8_t fill_buf[LCD_FILL_ROWS * LCD_MAX_W * 2];

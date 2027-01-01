@@ -134,6 +134,19 @@ zephyr_at() { git -C "$WS/zephyr" describe --tags; }
 
 # --- zephyr-export -----------------------------------------------------------
 
+@test "a new workspace is registered only after Zephyr's requirements are installed" {
+  # From 4.5, west zephyr-export imports jsonschema, which the requirements
+  # bring. In the other order it failed on a fresh board and on no other.
+  rm -r "$HOME/.cmake" "$WS/.venv/.unoq-lock"
+  ws_step v4.4.2
+  [ "$status" -eq 0 ]
+  installed="$(grep -nE '^uv pip install .*requirements-base' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  exported="$(grep -n 'west zephyr-export' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ -n "$installed" ]
+  [ -n "$exported" ]
+  [ "$installed" -lt "$exported" ]
+}
+
 @test "a CMake registration for this workspace is enough" {
   ws_step v4.4.2
   [ "$status" -eq 0 ]
