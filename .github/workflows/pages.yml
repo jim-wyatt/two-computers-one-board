@@ -50,7 +50,7 @@ permissions:
 # provision/user/20-host-tools.sh, which is what the board runs, and
 # tools/check-zephyr-pin.sh fails if the two disagree.
 env:
-  UV_VERSION: "0.13.5"
+  UV_VERSION: "0.14.0"
 
 jobs:
   build:

@@ -108,7 +108,7 @@ echo "module filter shared from west-project-filter by the board and CI"
 # every lock file here. Two uv releases resolve differently, so the two must be
 # the same release. Each workflow that uses setup-uv says which in its env.
 HOST_TOOLS="$PROJECT/provision/user/20-host-tools.sh"
-# UV_VERSION="${UV_VERSION:-0.13.5}"
+# UV_VERSION="${UV_VERSION:-0.14.0}"
 uv_board="$(sed -n 's/^UV_VERSION=.*:-\([0-9][0-9.]*\)}.*/\1/p' "$HOST_TOOLS" | head -1)"
 if [ -z "$uv_board" ]; then
   echo "could not read UV_VERSION from $HOST_TOOLS" >&2
@@ -117,7 +117,7 @@ fi
 fail=0
 for wf in "$PROJECT"/.github/workflows/*.yml; do
   grep -q 'astral-sh/setup-uv@' "$wf" || continue
-  #   UV_VERSION: "0.13.5"
+  #   UV_VERSION: "0.14.0"
   uv_ci="$(sed -n 's/^[[:space:]]*UV_VERSION:[[:space:]]*"\{0,1\}\([0-9][0-9.]*\)"\{0,1\}.*/\1/p' "$wf" | head -1)"
   # Every setup-uv step must be told; one without `version:` takes the latest.
   uses="$(grep -c 'astral-sh/setup-uv@' "$wf")"

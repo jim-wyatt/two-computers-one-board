@@ -87,7 +87,7 @@ step "remove Arduino packages"
 apt_remove arduino-app-cli arduino-app-lab arduino-router arduino-cli
 
 step "autoremove"
-if DEBIAN_FRONTEND=noninteractive apt-get -s autoremove 2>/dev/null | grep -q '^Remv'; then
+if grep -q '^Remv' < <(DEBIAN_FRONTEND=noninteractive apt-get -s autoremove 2>/dev/null); then
   DEBIAN_FRONTEND=noninteractive apt-get autoremove -y >/dev/null
   did "autoremoved orphaned dependencies"
 else

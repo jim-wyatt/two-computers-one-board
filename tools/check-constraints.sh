@@ -38,7 +38,7 @@ norm() { tr 'A-Z_.' 'a-z--' <<<"$1"; }
 pinned() {
   local want
   want="$(norm "$2")"
-  sed -n 's/^\([A-Za-z0-9._-]*\)==.*/\1/p' "$1" | tr 'A-Z_.' 'a-z--' | grep -qx "$want"
+  grep -qx "$want" < <(sed -n 's/^\([A-Za-z0-9._-]*\)==.*/\1/p' "$1" | tr 'A-Z_.' 'a-z--')
 }
 
 for f in "$PY_LOCK" "$Z_LOCK"; do
