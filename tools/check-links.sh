@@ -79,7 +79,8 @@ BLOCKS_AUTOMATION=(
   cppreference.com
   explainshell.com
   # Where interrupt.memfault.com redirects. 403 to curl from a home connection and
-  # from GitHub's runners alike: a "Just a moment..." bot challenge (2027-01-01, #238).
+  # from GitHub's runners alike: a "Just a moment..." bot challenge. The blog's
+  # front page opens in a browser (2027-01-01, #238).
   interrupt.nordicsemi.com
 )
 
