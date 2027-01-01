@@ -86,8 +86,8 @@
 
 /* TIM5: a free-running 32-bit counter at 1 MHz, so one count is one
  * microsecond and the counter wraps every 71.6 minutes. The tick timestamps.
- * The kernel's own cycle counter is LPTIM1 on the 32768 Hz crystal (the
- * board's stm32_lp_tick_source), about 30 us a count. */
+ * The kernel's own cycle counter is SysTick at 160 MHz, which wraps every
+ * 26.8 s. */
 &timers5 {
 	status = "okay";
 	st,prescaler = <159>;

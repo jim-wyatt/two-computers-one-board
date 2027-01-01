@@ -570,9 +570,7 @@ record is [`jitter.c`](../../mcu/app/src/jitter.c); the timers are set up in
   deviation. What it includes is everything between Linux deciding to send
   and the MCU's shell parsing the line: Linux's scheduling, the 115200-baud
   wire (a 17-byte line takes about 1.5 ms to send, but only a change in that
-  time shows up as jitter), and the shell. The kernel's own cycle counter
-  could not do this: on this board it is LPTIM1 on the 32768 Hz crystal,
-  about 30 µs a count.
+  time shows up as jitter), and the shell.
 - **pwm**: TIM3 drives a square wave out of D3, and TIM2 captures its period
   on D2 at the full 160 MHz timer clock (6.25 ns a count). Both timers run
   from that one clock, so whatever spread this histogram shows belongs to the
