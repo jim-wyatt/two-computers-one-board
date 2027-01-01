@@ -157,9 +157,9 @@ case "$ACTION" in
       for probe in $PROBES; do
         curl --interface "$BRIDGE" --max-time 5 -sS -k -o /dev/null \
           "https://$probe/" >/dev/null 2>&1 && {
-          reached=0
-          break
-        }
+            reached=0
+            break
+          }
       done
     fi
 

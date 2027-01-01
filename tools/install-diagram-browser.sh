@@ -66,7 +66,7 @@ BROWSER="$DEST/chrome-headless-shell-linux64/chrome-headless-shell"
 
 # The version is asked of the binary, not inferred from the directory existing:
 # a half-unpacked zip leaves the directory and no working browser.
-if [ -x "$BROWSER" ] && "$BROWSER" --version 2>/dev/null | grep -qF " $VERSION"; then
+if [ -x "$BROWSER" ] && grep -qF " $VERSION" < <("$BROWSER" --version 2>/dev/null); then
   echo "chrome-headless-shell $VERSION already in $DEST" >&2
   echo "$BROWSER"
   exit 0
@@ -80,9 +80,9 @@ echo "=== chrome-headless-shell $VERSION -> $DEST ===" >&2
 # -f so an HTTP error is an error, rather than an HTML page handed to unzip.
 curl -fsSL --retry 3 -o "$zip" \
   "https://storage.googleapis.com/chrome-for-testing-public/$VERSION/linux64/chrome-headless-shell-linux64.zip" || {
-  echo "  could not download chrome-headless-shell $VERSION" >&2
-  exit 1
-}
+    echo "  could not download chrome-headless-shell $VERSION" >&2
+    exit 1
+  }
 
 got="$(sha256sum "$zip" | cut -d' ' -f1)"
 if [ "$got" != "$SHA256" ]; then

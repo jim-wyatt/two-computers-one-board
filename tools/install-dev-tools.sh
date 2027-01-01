@@ -39,8 +39,8 @@ export PATH="$BIN:$PATH"
 # installs once and CI re-resolves every run, so they drift apart on their own.
 #
 # Bump these deliberately, and both ends move together.
-SHELLCHECK_VERSION="${SHELLCHECK_VERSION:-0.11.0}"
-SHFMT_VERSION="${SHFMT_VERSION:-3.14.1}"
+SHELLCHECK_VERSION="${SHELLCHECK_VERSION:-0.12.0}"
+SHFMT_VERSION="${SHFMT_VERSION:-3.15.0}"
 BATS_VERSION="${BATS_VERSION:-1.14.0}"
 ACTIONLINT_VERSION="${ACTIONLINT_VERSION:-1.7.12}"
 
@@ -61,10 +61,10 @@ ACTIONLINT_VERSION="${ACTIONLINT_VERSION:-1.7.12}"
 # refused unless its hash is given too: SHELLCHECK_SHA256=..., SHFMT_SHA256=...,
 # BATS_SHA256=..., ACTIONLINT_SHA256=...
 DEV_TOOL_SUMS='
-shellcheck  0.11.0   aarch64  12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588
-shellcheck  0.11.0   x86_64   8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
-shfmt       3.14.1   arm64    5f2db09dae91fca848f7adbdd014632e921a383863a2ad7e0450ad3aba0c6489
-shfmt       3.14.1   amd64    76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+shellcheck  0.12.0   aarch64  ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491
+shellcheck  0.12.0   x86_64   28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+shfmt       3.15.0   arm64    80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a
+shfmt       3.15.0   amd64    f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
 bats        1.14.0   any      bb537b70b15b732f6d8827dd6578e3d8ce166636ce1f18ea9a074184fcce9177
 actionlint  1.7.12   arm64    325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
 actionlint  1.7.12   amd64    8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -165,10 +165,10 @@ else
   fetch shfmt "$SHFMT_VERSION" "$SHFMT_ARCH" \
     "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_${SHFMT_ARCH}" \
     "$tmp/shfmt" || {
-    rm -rf "$tmp"
-    echo "  could not install shfmt v$SHFMT_VERSION" >&2
-    exit 1
-  }
+      rm -rf "$tmp"
+      echo "  could not install shfmt v$SHFMT_VERSION" >&2
+      exit 1
+    }
   install -m 0755 "$tmp/shfmt" "$BIN/shfmt"
   rm -rf "$tmp"
   echo "  installed $("$BIN/shfmt" --version)"
