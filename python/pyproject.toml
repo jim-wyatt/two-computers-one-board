@@ -38,7 +38,7 @@ Issues = "https://github.com/jim-wyatt/two-computers-one-board/issues"
 # Same reasoning as the shellcheck and shfmt pins in tools/install-dev-tools.sh.
 # types-Markdown: mypy --strict over tests/test_site_markdown.py, which drives
 # Python-Markdown (from the [docs] extra) the way the site build does.
-dev = ["pytest>=8", "pytest-cov", "mypy", "ruff", "clang-format==23.1.5", "codespell", "types-Markdown", "httpx2"]
+dev = ["pytest>=8", "pytest-cov", "mypy", "ruff", "clang-format==23.1.8", "codespell", "types-Markdown", "httpx2"]
 # The documentation site (tools/build-docs.sh). Separate from `dev` because it
 # is the only part of the toolchain the board needs at PROVISIONING time - the
 # drive and the web server are built from it - while `dev` is only needed by
