@@ -610,12 +610,13 @@ That is why [`matrix.c`](../../mcu/app/src/matrix.c) writes `MODER` and `BSRR`
 directly instead of calling `gpio_pin_configure_dt()`: pins must change
 *direction*, not just level, 100,000 times a second.
 
-> Upstream Zephyr's `arduino_uno_q` board does not describe the matrix at all.
 > The pin pairing and the 10 µs slot were taken from Arduino's own core
-> (`ArduinoCore-zephyr`, `loader/matrix.inc`) — the only description of this
-> wiring that exists. Nothing else from that core is used here, and the
-> devicetree nodes it needs are declared in
-> [`mcu/app/boards/arduino_uno_q.overlay`](../../mcu/app/boards/arduino_uno_q.overlay).
+> (`ArduinoCore-zephyr`, `loader/matrix.inc`), which was the only description
+> of this wiring at the time. Nothing else from that core is used here.
+> Since 4.5, Zephyr has a driver for the panel too, on the same pins and timer.
+> Only one of the two can run, so
+> [`mcu/app/boards/arduino_uno_q.overlay`](../../mcu/app/boards/arduino_uno_q.overlay)
+> turns Zephyr's off, and `matrix.c` does not compile if it is on.
 
 ## Gotchas
 

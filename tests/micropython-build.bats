@@ -23,7 +23,7 @@ setup() {
   export ZEPHYR_WORKSPACE="$HOME/zephyrproject"
   export MPY_HOME="$BATS_TEST_TMPDIR/mpy"
   mkdir -p "$ZEPHYR_WORKSPACE/.venv/bin" "$ZEPHYR_WORKSPACE/zephyr"
-  zephyr_is 4 4 2
+  zephyr_is 4 5 1
 
   # zbuild.sh calls the workspace's west by path, as in build-flash.bats.
   cat >"$ZEPHYR_WORKSPACE/.venv/bin/west" <<'SH'
@@ -36,12 +36,12 @@ SH
   # from, and the port directory zbuild is pointed at.
   UPSTREAM="$BATS_TEST_TMPDIR/upstream"
   mkdir -p "$UPSTREAM/tools" "$UPSTREAM/ports/zephyr"
-  printf 'ZEPHYR_DOCKER_VERSION=v0.29.2\nZEPHYR_VERSION=v4.4.0\n' >"$UPSTREAM/tools/ci.sh"
+  printf 'ZEPHYR_DOCKER_VERSION=v0.29.2\nZEPHYR_VERSION=v4.5.0\n' >"$UPSTREAM/tools/ci.sh"
   : >"$UPSTREAM/ports/zephyr/CMakeLists.txt"
   git -C "$UPSTREAM" init -q
   git -C "$UPSTREAM" add -A
   git -C "$UPSTREAM" -c user.name=t -c user.email=t@t commit -q -m upstream
-  git -C "$UPSTREAM" tag v1.29.0
+  git -C "$UPSTREAM" tag v1.30.0
   export MICROPYTHON_REPO="file://$UPSTREAM"
   MICROPYTHON_COMMIT="$(git -C "$UPSTREAM" rev-parse HEAD)"
   export MICROPYTHON_COMMIT
@@ -72,7 +72,7 @@ zephyr_is() {
   run "$SCRIPT"
   [ "$status" -eq 1 ]
   [ "$(git -C "$MPY_HOME/src" rev-parse HEAD)" = "$MICROPYTHON_COMMIT" ]
-  [[ "$output" == *"made for Zephyr 4.4.0; building with 4.4.2"* ]]
+  [[ "$output" == *"made for Zephyr 4.5.0; building with 4.5.1"* ]]
   ran "west build -b arduino_uno_q -d $MPY_HOME/build $MPY_HOME/src/ports/zephyr -- -DEXTRA_CONF_FILE=$PROJECT/mcu/micropython/mcuboot.conf -DDTC_OVERLAY_FILE=$PROJECT/mcu/micropython/arduino_uno_q.overlay"
   # And the stub built nothing, which is not reported as an image.
   [[ "$output" == *"no signed image"* ]]
@@ -93,18 +93,18 @@ zephyr_is() {
 }
 
 @test "a MicroPython made for another Zephyr minor release is refused" {
-  zephyr_is 4 5 0
+  zephyr_is 4 6 0
   run "$SCRIPT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"built against Zephyr"* ]]
-  [[ "$output" == *"4.4.0"* && "$output" == *"4.5.0"* ]]
+  [[ "$output" == *"4.5.0"* && "$output" == *"4.6.0"* ]]
   never_ran west
 }
 
 @test "MPY_ZEPHYR_MISMATCH_OK=1 builds against another Zephyr anyway, and says so" {
-  zephyr_is 4 5 0
+  zephyr_is 4 6 0
   MPY_ZEPHYR_MISMATCH_OK=1 run "$SCRIPT"
-  [[ "$output" == *"warning: MicroPython v1.29.0 is built against Zephyr 4.4.0; this is 4.5.0"* ]]
+  [[ "$output" == *"warning: MicroPython v1.30.0 is built against Zephyr 4.5.0; this is 4.6.0"* ]]
   ran_like "^west build -b arduino_uno_q "
 }
 

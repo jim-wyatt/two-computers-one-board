@@ -22,8 +22,8 @@
 # instead of quietly building something else.
 #
 # Each MicroPython release builds its Zephyr port against one Zephyr release,
-# the ZEPHYR_VERSION in its tools/ci.sh. v1.29.0's is v4.4.0, and this project
-# pins v4.4.2: the same minor release, so the same APIs. That is checked on
+# the ZEPHYR_VERSION in its tools/ci.sh. v1.30.0's is v4.5.0, and this project
+# pins v4.5.1: the same minor release, so the same APIs. That is checked on
 # every run, against the workspace's own zephyr/VERSION, because moving the
 # Zephyr pin is the change most likely to break this without anyone noticing
 # (docs/reference/mcu.md, "Upgrading Zephyr"). A different major.minor fails;
@@ -51,8 +51,8 @@
 # project's firmware.
 set -euo pipefail
 
-MICROPYTHON_VERSION="${MICROPYTHON_VERSION:-v1.29.0}"
-MICROPYTHON_COMMIT="${MICROPYTHON_COMMIT:-0fd6c573ea815774668bbb16b8e197c8822368b2}"
+MICROPYTHON_VERSION="${MICROPYTHON_VERSION:-v1.30.0}"
+MICROPYTHON_COMMIT="${MICROPYTHON_COMMIT:-f96cd97824d6b037593a27a8a39709ccb8df538b}"
 MICROPYTHON_REPO="${MICROPYTHON_REPO:-https://github.com/micropython/micropython}"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -127,9 +127,9 @@ if grep -q 'path = lib/micropython-lib$' "$SRC/.gitmodules" 2>/dev/null; then
 fi
 
 # --- the Zephyr it was written for ------------------------------------------
-# tools/ci.sh:  ZEPHYR_VERSION=v4.4.0
+# tools/ci.sh:  ZEPHYR_VERSION=v4.5.0
 mpy_zephyr="$(sed -n 's/^ZEPHYR_VERSION=v\{0,1\}\([0-9][0-9.]*\).*/\1/p' "$SRC/tools/ci.sh" 2>/dev/null | head -1)"
-# zephyr/VERSION:  VERSION_MAJOR = 4 / VERSION_MINOR = 4 / PATCHLEVEL = 2
+# zephyr/VERSION:  VERSION_MAJOR = 4 / VERSION_MINOR = 5 / PATCHLEVEL = 1
 ver() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p" "$WS/zephyr/VERSION" 2>/dev/null | head -1; }
 ws_zephyr="$(ver VERSION_MAJOR).$(ver VERSION_MINOR).$(ver PATCHLEVEL)"
 if [ -z "$mpy_zephyr" ] || [ "$ws_zephyr" = ".." ]; then

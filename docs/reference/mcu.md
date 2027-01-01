@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 Firmware for the STM32U585, built with stock Zephyr + west. No Arduino tooling.
 
 ```
-~/zephyrproject/      west workspace, Zephyr v4.4.2, board `arduino_uno_q`
+~/zephyrproject/      west workspace, Zephyr v4.5.1, board `arduino_uno_q`
 ~/zephyr-sdk-1.0.1/   Zephyr SDK (arm-zephyr-eabi)
 ```
 
@@ -1004,7 +1004,7 @@ firmware waits in slot 1 while MicroPython runs.
 
 **Status: built and checked, not yet run on this board.** The checks: the
 signed image verifies against the key, its header carries a version stamped
-from the clock, it is about 242 KiB of the 416 KiB slot, its vector table is at
+from the clock, it is about 243 KiB of the 416 KiB slot, its vector table is at
 `0x08010400` (slot 0 plus the 1 KiB header), and the generated
 `zephyr.dts` in the build directory chooses `lpuart1` as the console.
 
@@ -1025,31 +1025,26 @@ model](../setup.md#the-2-gb-model), it goes inside the workspace instead:
 `~/zephyrproject/micropython/`. `--clean` deletes the source
 and the build afterwards and keeps the image; `-p` builds from clean.
 
-**The pin.** MicroPython is pinned at **v1.29.0**, by tag and by commit, at the
+**The pin.** MicroPython is pinned at **v1.30.0**, by tag and by commit, at the
 top of the script. Each MicroPython release builds its Zephyr port against one
-Zephyr release, the `ZEPHYR_VERSION` in its `tools/ci.sh`. v1.29.0's is
-v4.4.0, with SDK 1.0.1, and this project pins v4.4.2, a patch release of the
-same minor. v1.28.0 was made for v4.2.0, which is too old. The script reads
+Zephyr release, the `ZEPHYR_VERSION` in its `tools/ci.sh`. v1.30.0's is
+v4.5.0, with SDK 1.0.1, and this project pins v4.5.1, a patch release of the
+same minor. v1.29.0 was made for v4.4.0, which is too old. The script reads
 both versions on every run and refuses a different major.minor, which is what
 moving the Zephyr pin will one day cause; see
 [Upgrading Zephyr](#upgrading-zephyr).
 
-**The port's own UNO Q files, and why one is replaced.** v1.29.0 has a board
+**The port's own UNO Q files, and why one is replaced.** v1.30.0 has a board
 configuration for the UNO Q (`ports/zephyr/boards/arduino_uno_q.*`). The
 `.conf` is used as it is. The devicetree overlay is replaced by
-`mcu/micropython/arduino_uno_q.overlay`, for two reasons:
-
-- It does not parse. It opens with a license block written as `#` lines,
-  and Zephyr's devicetree parser stops at the first one. MicroPython's CI does
-  not build this board.
-- Its filesystem would erase this project's settings. It moves
-  `storage_partition` to `0xf0000` for a 256 KiB littlefs, and on this Zephyr
-  that partition is `0xe0000` to `0xfffff` and holds the firmware's NVS. A
-  littlefs that cannot mount is formatted, so the first boot would have erased
-  half of it. The filesystem gets a partition of its own at `0x100000`, in the
-  megabyte nothing uses, and the board's partition is relabeled so that the
-  port's fallback, which formats a partition labeled `storage`, cannot reach
-  it.
+`mcu/micropython/arduino_uno_q.overlay`, because its filesystem would erase
+this project's settings. It moves `storage_partition` to `0xf0000` for a
+256 KiB littlefs, and on this Zephyr that partition is `0xe0000` to `0xfffff`
+and holds the firmware's NVS. A littlefs that cannot mount is formatted, so the
+first boot would have erased half of it. The filesystem gets a partition of its
+own at `0x100000`, in the megabyte nothing uses, and the board's partition is
+relabeled so that the port's fallback, which formats a partition labeled
+`storage`, cannot reach it.
 
 `mcu/micropython/mcuboot.conf` adds `CONFIG_BOOTLOADER_MCUBOOT` and turns the
 network stack off: the port enables one by default, and this MCU has no
@@ -1299,7 +1294,14 @@ cp -r ~/two-computers-one-board/mcu/board-support/support ~/zephyrproject/zephyr
 ```
 
 Also check the SDK requirement — Zephyr's `SDK_VERSION` file states it
-(v4.4.x wants SDK 1.0.1; v4.3.0 wanted 0.17.4).
+(v4.4.x and v4.5.x want SDK 1.0.1; v4.3.0 wanted 0.17.4).
+
+Compare the generated configuration as well. A new release can turn things on
+that no gate sees: 4.5 started its own driver on the LED panel's pins, and
+raised the SPI and tick interrupts to the panel's priority. Before moving the
+pin, keep `~/zephyrproject/build/zephyr/.config` and `zephyr.dts` from a build;
+afterwards, `diff` them against the new ones and account for every line that
+touches a pin, a timer or a priority this firmware uses.
 
 The C style is Zephyr's, copied into this repo the same way, so re-copy it too
 and re-run the gate — upstream does change it between releases:

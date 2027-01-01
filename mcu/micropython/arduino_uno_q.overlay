@@ -5,18 +5,8 @@
  * The devicetree overlay for MicroPython's Zephyr port on the UNO Q, used
  * INSTEAD of the port's own boards/arduino_uno_q.overlay: mcu/micropython/
  * build.sh passes this file as DTC_OVERLAY_FILE, and naming one turns the
- * board overlay off. Two reasons it is replaced rather than added to.
- *
- * IT DOES NOT PARSE
- * -----------------
- * MicroPython v1.29.0's overlay opens with a license block written as '#'
- * lines. The devicetree preprocessor passes those through, and Zephyr's
- * devicetree parser stops at the first one:
- *
- *   arduino_uno_q.overlay:1 (column 1): parse error: expected '/' or label
- *   reference (&foo)
- *
- * MicroPython's CI does not build this board, so nothing upstream sees it.
+ * board overlay off. It is replaced rather than added to for the reason below.
+ * (Until v1.30.0 there was a second: the port's own did not parse.)
  *
  * ITS FILESYSTEM WOULD ERASE THIS PROJECT'S SETTINGS
  * --------------------------------------------------
@@ -95,6 +85,9 @@
 &flash0 {
 	partitions {
 		mpy_partition: partition@100000 {
+			/* Without this, Zephyr 4.5 gives the partition no ID
+			 * and the littlefs that names it does not compile. */
+			compatible = "zephyr,mapped-partition";
 			label = "micropython";
 			reg = <0x00100000 DT_SIZE_K(256)>;
 		};

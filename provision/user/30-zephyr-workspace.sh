@@ -28,7 +28,7 @@ set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 WS="${ZEPHYR_WORKSPACE:-$HOME/zephyrproject}"
-ZEPHYR_VERSION="${ZEPHYR_VERSION:-v4.4.2}"
+ZEPHYR_VERSION="${ZEPHYR_VERSION:-v4.5.1}"
 PYTHON_VERSION="${WS_PYTHON:-3.13}"
 
 # Shared with CI rather than copied into it - see the file's own header. Read,
@@ -145,25 +145,6 @@ else
   did "modules checked out"
 fi
 
-step "zephyr-export"
-# THIS workspace registered, not any. Each entry in the registry is a file
-# holding the path of one Zephyr's package directory, and the test was whether
-# the directory of entries existed at all - so a registration left by another
-# workspace, or one since deleted, counted, and this one was never exported.
-# By either name. west zephyr-export registers the workspace's REAL path, so a
-# ~/zephyrproject that is a link - bootstrap.sh makes one into /opt on a board
-# whose home is too small - is registered as /opt/zephyrproject/..., and asked
-# for only by its link name it was registered again on every run.
-WS_REAL="$(cd "$WS" && pwd -P)"
-if grep -rqsxF -e "$WS/zephyr/share/zephyr-package/cmake" \
-  -e "$WS_REAL/zephyr/share/zephyr-package/cmake" "$HOME/.cmake/packages/Zephyr"; then
-  skip "Zephyr already registered with CMake"
-else
-  (cd "$WS" && "$WS/.venv/bin/west" zephyr-export) >/dev/null 2>&1 ||
-    fail "west zephyr-export failed"
-  did "Zephyr registered with CMake"
-fi
-
 step "Zephyr's own python requirements"
 # Zephyr pins its tool versions per release; these are deliberate, and
 # check-versions.sh explains why `pip list --outdated` flags them.
@@ -205,6 +186,28 @@ fi
 # Only now, with every install above done: a run that died half way must find
 # no record, and do them again.
 lock_record "$WS/.venv" "$ZLOCK"
+
+step "zephyr-export"
+# After the requirements, not before: from Zephyr 4.5 this command imports
+# jsonschema, which comes with them. Run first, it failed on a fresh board and
+# on no other, because every board already set up had the package.
+# THIS workspace registered, not any. Each entry in the registry is a file
+# holding the path of one Zephyr's package directory, and the test was whether
+# the directory of entries existed at all - so a registration left by another
+# workspace, or one since deleted, counted, and this one was never exported.
+# By either name. west zephyr-export registers the workspace's REAL path, so a
+# ~/zephyrproject that is a link - bootstrap.sh makes one into /opt on a board
+# whose home is too small - is registered as /opt/zephyrproject/..., and asked
+# for only by its link name it was registered again on every run.
+WS_REAL="$(cd "$WS" && pwd -P)"
+if grep -rqsxF -e "$WS/zephyr/share/zephyr-package/cmake" \
+  -e "$WS_REAL/zephyr/share/zephyr-package/cmake" "$HOME/.cmake/packages/Zephyr"; then
+  skip "Zephyr already registered with CMake"
+else
+  (cd "$WS" && "$WS/.venv/bin/west" zephyr-export) >/dev/null 2>&1 ||
+    fail "west zephyr-export failed"
+  did "Zephyr registered with CMake"
+fi
 
 step "size"
 skip "workspace: $(du -shD "$WS" 2>/dev/null | cut -f1)"
