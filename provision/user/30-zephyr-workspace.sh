@@ -28,7 +28,7 @@ set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 WS="${ZEPHYR_WORKSPACE:-$HOME/zephyrproject}"
-ZEPHYR_VERSION="${ZEPHYR_VERSION:-v4.4.2}"
+ZEPHYR_VERSION="${ZEPHYR_VERSION:-v4.4.3}"
 PYTHON_VERSION="${WS_PYTHON:-3.13}"
 
 # Shared with CI rather than copied into it - see the file's own header. Read,

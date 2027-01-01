@@ -23,7 +23,7 @@ setup() {
   export ZEPHYR_WORKSPACE="$HOME/zephyrproject"
   export MPY_HOME="$BATS_TEST_TMPDIR/mpy"
   mkdir -p "$ZEPHYR_WORKSPACE/.venv/bin" "$ZEPHYR_WORKSPACE/zephyr"
-  zephyr_is 4 4 2
+  zephyr_is 4 4 3
 
   # zbuild.sh calls the workspace's west by path, as in build-flash.bats.
   cat >"$ZEPHYR_WORKSPACE/.venv/bin/west" <<'SH'
@@ -72,7 +72,7 @@ zephyr_is() {
   run "$SCRIPT"
   [ "$status" -eq 1 ]
   [ "$(git -C "$MPY_HOME/src" rev-parse HEAD)" = "$MICROPYTHON_COMMIT" ]
-  [[ "$output" == *"made for Zephyr 4.4.0; building with 4.4.2"* ]]
+  [[ "$output" == *"made for Zephyr 4.4.0; building with 4.4.3"* ]]
   ran "west build -b arduino_uno_q -d $MPY_HOME/build $MPY_HOME/src/ports/zephyr -- -DEXTRA_CONF_FILE=$PROJECT/mcu/micropython/mcuboot.conf -DDTC_OVERLAY_FILE=$PROJECT/mcu/micropython/arduino_uno_q.overlay"
   # And the stub built nothing, which is not reported as an image.
   [[ "$output" == *"no signed image"* ]]

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 Firmware for the STM32U585, built with stock Zephyr + west. No Arduino tooling.
 
 ```
-~/zephyrproject/      west workspace, Zephyr v4.4.2, board `arduino_uno_q`
+~/zephyrproject/      west workspace, Zephyr v4.4.3, board `arduino_uno_q`
 ~/zephyr-sdk-1.0.1/   Zephyr SDK (arm-zephyr-eabi)
 ```
 
@@ -1028,7 +1028,7 @@ and the build afterwards and keeps the image; `-p` builds from clean.
 **The pin.** MicroPython is pinned at **v1.29.0**, by tag and by commit, at the
 top of the script. Each MicroPython release builds its Zephyr port against one
 Zephyr release, the `ZEPHYR_VERSION` in its `tools/ci.sh`. v1.29.0's is
-v4.4.0, with SDK 1.0.1, and this project pins v4.4.2, a patch release of the
+v4.4.0, with SDK 1.0.1, and this project pins v4.4.3, a patch release of the
 same minor. v1.28.0 was made for v4.2.0, which is too old. The script reads
 both versions on every run and refuses a different major.minor, which is what
 moving the Zephyr pin will one day cause; see
