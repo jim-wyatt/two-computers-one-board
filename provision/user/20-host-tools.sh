@@ -24,7 +24,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # set up next month ran a different resolver from the one that wrote the lock.
 # CI reads the same number: .github/workflows set UV_VERSION, and
 # tools/check-zephyr-pin.sh fails if they disagree with this line.
-UV_VERSION="${UV_VERSION:-0.13.5}"
+UV_VERSION="${UV_VERSION:-0.14.0}"
 
 step "uv"
 have="$(uv --version 2>/dev/null | awk '{print $2}')"

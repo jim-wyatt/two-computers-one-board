@@ -396,8 +396,8 @@ on_trial() {
 # stays lit until the kernel is reinstalled or removed: the board coped, but a
 # kernel did not boot, and someone should find out why.
 kernel_set_aside() {
-  bootctl list --json=short --no-pager 2>/dev/null |
-    sed 's/},{/}\n{/g' | grep '"triesLeft":0' | grep -qv '"isSelected":true'
+  grep -qv '"isSelected":true' < <(bootctl list --json=short --no-pager 2>/dev/null |
+    sed 's/},{/}\n{/g' | grep '"triesLeft":0')
 }
 
 # --- one pass ---------------------------------------------------------------

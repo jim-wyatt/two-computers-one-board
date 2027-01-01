@@ -196,12 +196,12 @@ if grep -q "^CONFIG_BOOTLOADER_MCUBOOT=y" "$BUILD/zephyr/.config" 2>/dev/null; t
     "$IMGTOOL" sign --version "$VERSION" --header-size "$HEADER" \
       "${FLASH_ARGS[@]}" --key "$KEY" \
       "$BUILD/zephyr/zephyr.$ext" "$BUILD/zephyr/zephyr.signed.$ext" >/dev/null || {
-      echo "imgtool could not sign zephyr.$ext" >&2
-      # imgtool may have written part of its output before failing, and the
-      # other format may already be done. Neither is left for flash.sh.
-      rm -f "$BUILD/zephyr/zephyr.signed.bin" "$BUILD/zephyr/zephyr.signed.hex"
-      exit 1
-    }
+        echo "imgtool could not sign zephyr.$ext" >&2
+        # imgtool may have written part of its output before failing, and the
+        # other format may already be done. Neither is left for flash.sh.
+        rm -f "$BUILD/zephyr/zephyr.signed.bin" "$BUILD/zephyr/zephyr.signed.hex"
+        exit 1
+      }
   done
   # And checked, because this is the image the bootloader will be asked to
   # accept: signed with the key it holds, or it does not boot.

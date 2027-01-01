@@ -206,7 +206,7 @@ already_up() {
   [ -r "$STATE" ] || return 1
   read -r name cidr _gw <"$STATE"
   [ "$name" = "$1" ] && [ "$cidr" = "$2" ] || return 1
-  ip -4 -o addr show dev "$BRIDGE" 2>/dev/null | grep -qF " $2 "
+  grep -qF " $2 " < <(ip -4 -o addr show dev "$BRIDGE" 2>/dev/null)
 }
 
 do_up() {

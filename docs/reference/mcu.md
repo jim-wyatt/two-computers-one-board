@@ -570,9 +570,7 @@ record is [`jitter.c`](../../mcu/app/src/jitter.c); the timers are set up in
   deviation. What it includes is everything between Linux deciding to send
   and the MCU's shell parsing the line: Linux's scheduling, the 115200-baud
   wire (a 17-byte line takes about 1.5 ms to send, but only a change in that
-  time shows up as jitter), and the shell. The kernel's own cycle counter
-  could not do this: on this board it is LPTIM1 on the 32768 Hz crystal,
-  about 30 µs a count.
+  time shows up as jitter), and the shell.
 - **pwm**: TIM3 drives a square wave out of D3, and TIM2 captures its period
   on D2 at the full 160 MHz timer clock (6.25 ns a count). Both timers run
   from that one clock, so whatever spread this histogram shows belongs to the
@@ -1298,7 +1296,8 @@ Also check the SDK requirement — Zephyr's `SDK_VERSION` file states it
 
 Compare the generated configuration as well. A new release can turn things on
 that no gate sees: 4.5 started its own driver on the LED panel's pins, and
-raised the SPI and tick interrupts to the panel's priority. Before moving the
+raised the SPI interrupts to the panel's priority. Read the drivers' own
+changes too: the SPI driver's only show in its source. Before moving the
 pin, keep `~/zephyrproject/build/zephyr/.config` and `zephyr.dts` from a build;
 afterwards, `diff` them against the new ones and account for every line that
 touches a pin, a timer or a priority this firmware uses.

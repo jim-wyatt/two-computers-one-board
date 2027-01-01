@@ -80,19 +80,11 @@
 	status = "okay";
 	pinctrl-0 = <&spi3_sck_pg9 &spi3_miso_pg10 &spi3_mosi_pb5 &spi3_nss_pg12>;
 	pinctrl-names = "default";
+	/* Interrupt 99 at priority 5. The panel's refresh, TIM17, runs at 0 and
+	 * has 10us to light each LED, so the SPIs' handlers sit below it. Zephyr's
+	 * STM32U5 files had both SPIs at 5 up to 4.4, and have them at 0 from 4.5.
+	 * &spi2 below does the same. */
 	interrupts = <99 5>;
-};
-
-/*
- * Interrupt priorities. The panel's refresh, TIM17, runs at priority 0 and has
- * 10us to light each LED, so the longer handlers sit below it. Up to 4.4
- * Zephyr's STM32U5 files had them there: the SPIs at 5, the system tick at 1.
- * 4.5 puts every one at 0, where none can interrupt another. These lines, and
- * the ones in &spi2 and &spi3, keep the old order. The first number is the
- * interrupt's own, from stm32u5.dtsi.
- */
-&lptim1 {
-	interrupts = <67 1>;
 };
 
 /*
@@ -111,8 +103,8 @@
 
 /* TIM5: a free-running 32-bit counter at 1 MHz, so one count is one
  * microsecond and the counter wraps every 71.6 minutes. The tick timestamps.
- * The kernel's own cycle counter is LPTIM1 on the 32768 Hz crystal (the
- * board's zephyr,system-timer), about 30 us a count. */
+ * The kernel's own cycle counter is SysTick at 160 MHz, which wraps every
+ * 26.8 s. */
 &timers5 {
 	status = "okay";
 	st,prescaler = <159>;

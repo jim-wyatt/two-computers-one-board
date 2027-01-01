@@ -95,7 +95,7 @@ protected() {
 step "what is installed"
 present=()
 for p in "${BROWSER[@]}" "${DESKTOP[@]}" "${DOCKER[@]}" "${GPU[@]}"; do
-  dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && present+=("$p")
+  grep -q "ok installed" < <(dpkg-query -W -f='${Status}' "$p" 2>/dev/null) && present+=("$p")
 done
 if [ ${#present[@]} -eq 0 ]; then
   skip "none of them installed: browser, desktop, Docker and GPU tools already gone"
