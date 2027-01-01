@@ -121,7 +121,7 @@ need_root() {
 apt_install() {
   local missing=() p
   for p in "$@"; do
-    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || missing+=("$p")
+    grep -q "ok installed" < <(dpkg-query -W -f='${Status}' "$p" 2>/dev/null) || missing+=("$p")
   done
   if [ ${#missing[@]} -eq 0 ]; then
     skip "packages already installed: $*"
@@ -140,7 +140,7 @@ apt_install() {
 apt_remove() {
   local present=() p
   for p in "$@"; do
-    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" && present+=("$p")
+    grep -q "ok installed" < <(dpkg-query -W -f='${Status}' "$p" 2>/dev/null) && present+=("$p")
   done
   if [ ${#present[@]} -eq 0 ]; then
     skip "already absent: $*"
@@ -155,7 +155,7 @@ apt_remove() {
 # disable/mask below: a stock board that never had lightdm should report
 # "not present", not an error the reader has to decide is harmless.
 unit_exists() {
-  systemctl list-unit-files "$1" --no-legend 2>/dev/null | grep -q . ||
+  grep -q . < <(systemctl list-unit-files "$1" --no-legend 2>/dev/null) ||
     systemctl cat "$1" >/dev/null 2>&1
 }
 
@@ -358,8 +358,14 @@ ensure_group() {
 }
 
 # add_to_group <group> - put TARGET_USER in it, if not already.
+#
+# grep reads from a process substitution, here and everywhere in this file, not
+# from a pipe. grep -q leaves at the first match; a command still writing to it
+# then dies of SIGPIPE, and under the caller's pipefail the whole test is false
+# although the text was there. shellcheck (SC2337) cannot say so here, because
+# pipefail is set by the scripts that source this.
 add_to_group() {
-  if id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx "$1"; then
+  if grep -qx "$1" < <(id -nG "$TARGET_USER" | tr ' ' '\n'); then
     skip "$TARGET_USER already in $1"
   else
     usermod -aG "$1" "$TARGET_USER" || fail "usermod -aG $1 $TARGET_USER"
@@ -499,7 +505,7 @@ stale_root_units() {
   for u in "$dir"/unoq-*.service; do
     [ -f "$u" ] || continue
     unit_runs_as_root "$u" || continue
-    if grep -E '^Exec[A-Za-z]+=' "$u" | grep -qF "${under[@]}"; then
+    if grep -qF "${under[@]}" < <(grep -E '^Exec[A-Za-z]+=' "$u"); then
       basename "$u"
     fi
   done
