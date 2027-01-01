@@ -268,7 +268,7 @@ the code could simply make X unnecessary or impossible to forget.
 > **Go deeper** — [Julia Evans' blog](https://jvns.ca/) is the best free
 > writing on the Linux side of this: `strace`, sockets, permissions, all
 > illustrated and all honest about what is confusing.
-> [Interrupt](https://interrupt.memfault.com/blog/) is its equivalent for
+> [Interrupt](https://interrupt.nordicsemi.com/blog/) is its equivalent for
 > firmware — fault handlers, coredumps and post-mortem debugging on chips with
 > no operating system to help you.
 

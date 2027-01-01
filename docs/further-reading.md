@@ -107,7 +107,7 @@ and very large. The pages worth bookmarking:
 - [west](https://docs.zephyrproject.org/latest/develop/west/index.html) — the
   meta-tool that manages the workspace
 
-**[Interrupt](https://interrupt.memfault.com/blog/)** (Memfault) — the best
+**[Interrupt](https://interrupt.nordicsemi.com/blog/)** (Memfault, now part of Nordic) — the best
 free embedded-systems blog being written. Deep, specific, and unromantic about
 firmware. The posts on fault handling, firmware update and debugging are
 directly relevant to this board.

@@ -241,7 +241,7 @@ keeps those wires available even though you rarely need them.
 > the source for slots, swap and the confirm flag; this page is a
 > simplification of its "Design" chapter. The wire protocol underneath is
 > [Zephyr's SMP](https://docs.zephyrproject.org/latest/services/device_mgmt/smp_protocol.html).
-> [Interrupt](https://interrupt.memfault.com/blog/) has the best free writing
+> [Interrupt](https://interrupt.nordicsemi.com/blog/) has the best free writing
 > anywhere on firmware update strategies that survive contact with real
 > devices.
 
