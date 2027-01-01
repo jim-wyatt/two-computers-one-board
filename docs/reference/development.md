@@ -308,7 +308,7 @@ tools/check-links.sh             # do the external links in the docs still resol
 
 Nothing on the board updates itself, on purpose, so run the first of these now
 and then. The script's header lists the things that look out of date and are
-not — pydantic-core moving only with pydantic, zensical held below 0.1, OpenOCD built from master —
+not — pydantic-core moving only with pydantic, zensical held below 0.2, OpenOCD built from master —
 and why.
 
 Upgrading Zephyr has its own checklist: [mcu.md](mcu.md#upgrading-zephyr).
@@ -336,7 +336,7 @@ One rule follows from that, for anyone writing a page: link a README outside
 every `.md` link against the pages it is building, and a README outside `docs/`
 is not one of them.
 
-Zensical is still 0.0.x, so `python/pyproject.toml` holds it below 0.1 and the
+Zensical is still 0.x, so `python/pyproject.toml` holds it below 0.2 and the
 lock file holds the exact version. Move it deliberately and run the docs and
 diagram gates after: those are what notice an offline site breaking, and the
 mermaid 12 that came with this move was first caught by them.

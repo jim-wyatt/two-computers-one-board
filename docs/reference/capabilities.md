@@ -67,7 +67,7 @@ MCU can sample its own analog output with no wire at all.
 |---|---|---|---|---|
 | `lpuart1` | UART on PG7/PG8 with RTS/CTS, 115200; wired to Linux as `/dev/ttyHS1` | `&lpuart1`; project overlay makes it `zephyr,console` and `zephyr,shell-uart` | **Yes**: the whole link: shell, `app` commands, SMP for FOTA | No |
 | `usart1` | UART on PB6/PB7, header D0/D1 (`arduino_serial`) | `&usart1`; upstream's default console | No | Maybe |
-| `i2c2` | I2C on PB10/PB11, 400 kHz (`arduino_i2c`) | `&i2c2` `okay` | No: `CONFIG_I2C_SHELL=y` lets you poke it, nothing in the firmware uses it | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
+| `i2c2` | I2C on PB10/PB11, 400 kHz (`arduino_i2c`) | `&i2c2` `okay` | **Yes**: a BME680 breakout, `app env`; `CONFIG_I2C_SHELL=y` lets you poke it by hand | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
 | `i2c4` | I2C on PD12/PD13, 400 kHz; a comment names PF14/PF15 as the alternative for the "JMISC" connector | `&i2c4` `okay` | No. Which connector PD12/PD13 reach (Qwiic is the usual guess) is **not traced** | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
 | `spi2` | SPI on PB13/PB14/PB15, NSS PB9 (`arduino_spi`, header D13/D12/D11/D10); a comment names the ICSP pins as the alternative | `&spi2` `okay`; the project overlay drops the hardware NSS for a GPIO chip select on PB9 | **Yes**: a 3.5" LCD's panel, `app lcd` ([mcu.md](mcu.md#a-touch-lcd-app-lcd)) | **Yes**: [#225](https://github.com/jim-wyatt/two-computers-one-board/issues/225) |
 | `spi3` | SPI on PG9/PG10/PB5/PG12: the MCU's end of the SPI link to Linux, as slave | `&spi3` `okay`; wiring verified by experiment in [hardware.md](hardware.md#there-is-an-spi-link-between-the-two-chips-and-nothing-here-uses-it) | **Yes**: `spi_link.c`, a framed request/response transport with a CRC ([hardware.md](hardware.md#there-is-an-spi-link-between-the-two-chips-and-nothing-here-uses-it)) | **Yes**: [#159](https://github.com/jim-wyatt/two-computers-one-board/issues/159), whose scope half needs it |
@@ -126,7 +126,7 @@ uses one.
 | Item | What it is | Evidence | Used today | Demo |
 |---|---|---|---|---|
 | Wifi | `wlan0`, driver `ath10k_snoc`, `phy0` | `/sys/class/net/wlan0/device/uevent` | **Yes**: the uplink, [`net/wifi.sh`](../../net/wifi.sh) | **Yes**: [#160](https://github.com/jim-wyatt/two-computers-one-board/issues/160) |
-| Bluetooth | `hci0`, `hci_uart_qca` on a UART of its own (`serial@4a8c000`) | `/sys/class/bluetooth/hci0/device/uevent` | **Disabled**: `bluetooth.service` is turned off by [`10-optimize-board.sh`](../../provision/10-optimize-board.sh), with the revert command beside it | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
+| Bluetooth | `hci0`, `hci_uart_qca` on a UART of its own (`serial@4a8c000`) | `/sys/class/bluetooth/hci0/device/uevent` | **Only with `--with-ble-sensor`**: [`unoq-ble-sensor`](mpu.md#bluetooth-sensor) serves the BME680's readings, and its step turns `bluetooth.service` on. Otherwise [`10-optimize-board.sh`](../../provision/10-optimize-board.sh) turns it off | **Yes**: [#163](https://github.com/jim-wyatt/two-computers-one-board/issues/163) |
 | USB-C | One port, `4e00000.usb`, data role `host [device]`, `power_operation_mode` `default` | `/sys/class/typec/port0/`, `/sys/class/udc/` | **Yes**: the composite gadget and `br-usb`, [usb.md](usb.md) | No (already a whole reference page) |
 
 ### Media

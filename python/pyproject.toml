@@ -46,7 +46,7 @@ dev = ["pytest>=8", "pytest-cov", "mypy", "ruff", "clang-format==23.1.8", "codes
 #
 # Zensical, which replaced MkDocs and Material for MkDocs here once MkDocs 2.0
 # was announced to remove the plugin and theming systems this site depends on
-# (#52). It is 0.0.x, so any release may change behavior: held below 0.1, with
+# (#52). It is 0.x, so any release may change behavior: held below 0.2, with
 # the exact version in requirements-lock.txt, and moved deliberately - then
 # tools/check.sh, whose diagram gates are what notice an offline site breaking.
 docs = ["zensical>=0.0.73,<0.2"]
