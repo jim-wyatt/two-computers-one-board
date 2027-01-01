@@ -23,7 +23,7 @@
 #
 # Each MicroPython release builds its Zephyr port against one Zephyr release,
 # the ZEPHYR_VERSION in its tools/ci.sh. v1.29.0's is v4.4.0, and this project
-# pins v4.4.2: the same minor release, so the same APIs. That is checked on
+# pins v4.4.3: the same minor release, so the same APIs. That is checked on
 # every run, against the workspace's own zephyr/VERSION, because moving the
 # Zephyr pin is the change most likely to break this without anyone noticing
 # (docs/reference/mcu.md, "Upgrading Zephyr"). A different major.minor fails;
