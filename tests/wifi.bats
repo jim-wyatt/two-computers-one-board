@@ -200,8 +200,11 @@ SH
   export UNOQ_RUN_DIR="$BATS_TEST_TMPDIR/run"
   mkdir -p "$UNOQ_RUN_DIR"
   # A real process the kernel calls "busybox", running something else.
-  cp "$(command -v sleep)" "$BATS_TEST_TMPDIR/busybox"
-  "$BATS_TEST_TMPDIR/busybox" 30 &
+  # bash, waiting in a builtin: a copy of sleep does not run under another name
+  # where it is one program for every coreutils command, as on Ubuntu 26.04.
+  cp "$BASH" "$BATS_TEST_TMPDIR/busybox"
+  mkfifo "$BATS_TEST_TMPDIR/never"
+  "$BATS_TEST_TMPDIR/busybox" -c 'read -rt 30 <>"$1"' applet "$BATS_TEST_TMPDIR/never" 3>&- &
   victim=$!
   echo "$victim" >"$UNOQ_RUN_DIR/unoq-usb-udhcpc.pid"
   stub_body id <<'SH'
